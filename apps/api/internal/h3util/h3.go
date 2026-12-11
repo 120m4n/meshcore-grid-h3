@@ -3,6 +3,7 @@ package h3util
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 
 	olc "github.com/google/open-location-code/go"
@@ -13,16 +14,34 @@ import (
 // de las entradas del usuario (ni coords ni plus code válidos).
 var ErrInvalidInput = errors.New("se requiere lat/lon válidos o un plus code válido")
 
+// ErrOutOfRange: coordenadas no finitas o fuera del rectángulo de Colombia.
+var ErrOutOfRange = errors.New("coordenadas fuera de Colombia o inválidas (lat -5..14, lon -82..-66; ¿falta el punto decimal?)")
+
+// Rectángulo holgado de Colombia (igual a COLOMBIA_BOUNDS del frontend, mapBounds.ts).
+// Una coordenada fuera de él casi siempre es un error de captura (p.ej. lon
+// 732842049 por perder el punto decimal de -73.2842049), no un reporte real.
+const (
+	ColombiaMinLat, ColombiaMaxLat = -5.0, 14.0
+	ColombiaMinLon, ColombiaMaxLon = -82.0, -66.0
+)
+
+// InColombia dice si (lat, lon) es finita y cae dentro del rectángulo de Colombia.
+func InColombia(lat, lon float64) bool {
+	if math.IsNaN(lat) || math.IsInf(lat, 0) || math.IsNaN(lon) || math.IsInf(lon, 0) {
+		return false
+	}
+	return lat >= ColombiaMinLat && lat <= ColombiaMaxLat && lon >= ColombiaMinLon && lon <= ColombiaMaxLon
+}
+
 // ResolveLatLon determina las coordenadas finales a partir de las dos
-// formas de entrada soportadas por el formulario de reporte. Cuando
-// viene por coords, se valida el rango GPS estándar acá — es la única
-// entrada de reportes que no está implícitamente acotada (un plus code
-// siempre decodifica a un punto válido); el cliente nunca es confiable
-// para esto.
+// formas de entrada soportadas por el formulario de reporte. Tanto las
+// coords como el punto de un plus code se validan contra Colombia
+// (InColombia): el cliente nunca es confiable y un plus code también
+// puede decodificar a cualquier lugar del mundo.
 func ResolveLatLon(lat, lon *float64, plusCode *string) (float64, float64, error) {
 	if lat != nil && lon != nil {
-		if *lat < -90 || *lat > 90 || *lon < -180 || *lon > 180 {
-			return 0, 0, ErrInvalidInput
+		if !InColombia(*lat, *lon) {
+			return 0, 0, ErrOutOfRange
 		}
 		return *lat, *lon, nil
 	}
@@ -32,6 +51,9 @@ func ResolveLatLon(lat, lon *float64, plusCode *string) (float64, float64, error
 			return 0, 0, err
 		}
 		lat, lng := area.Center()
+		if !InColombia(lat, lng) {
+			return 0, 0, ErrOutOfRange
+		}
 		return lat, lng, nil
 	}
 	return 0, 0, ErrInvalidInput

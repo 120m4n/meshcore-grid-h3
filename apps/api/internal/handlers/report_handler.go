@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"database/sql"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -29,6 +30,10 @@ func (h *ReportHandler) Create(c *gin.Context) {
 
 	lat, lon, err := h3util.ResolveLatLon(in.Lat, in.Lon, in.PlusCode)
 	if err != nil {
+		if errors.Is(err, h3util.ErrOutOfRange) {
+			respondError(c, http.StatusBadRequest, err.Error())
+			return
+		}
 		respondError(c, http.StatusBadRequest, "coordenadas o plus code inválidos")
 		return
 	}

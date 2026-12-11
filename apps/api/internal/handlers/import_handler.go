@@ -26,10 +26,6 @@ const (
 	importMaxBytes    = 5 << 20
 	importMaxRejected = 50 // cuántas filas rechazadas se devuelven en la respuesta
 
-	// Rectángulo holgado de Colombia (igual a COLOMBIA_BOUNDS del frontend): fuera
-	// de él no se rechaza nada, solo se cuenta para que el admin lo vea al revisar.
-	areaMinLat, areaMaxLat = -5.0, 14.0
-	areaMinLon, areaMaxLon = -82.0, -66.0
 )
 
 type ImportHandler struct {
@@ -179,7 +175,8 @@ func (h *ImportHandler) Create(c *gin.Context) {
 	for _, r := range p.Rows {
 		minLat, maxLat = math.Min(minLat, r.Lat), math.Max(maxLat, r.Lat)
 		minLon, maxLon = math.Min(minLon, r.Lon), math.Max(maxLon, r.Lon)
-		if r.Lat < areaMinLat || r.Lat > areaMaxLat || r.Lon < areaMinLon || r.Lon > areaMaxLon {
+		// Fuera de Colombia no se rechaza, solo se cuenta para que el admin lo vea al revisar.
+		if !h3util.InColombia(r.Lat, r.Lon) {
 			outside++
 		}
 	}
