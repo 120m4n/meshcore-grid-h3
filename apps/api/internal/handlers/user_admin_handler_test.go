@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"meshcore-map/api/internal/auth"
 	"meshcore-map/api/internal/db"
 )
 
@@ -30,6 +31,7 @@ func TestUserAdmin(t *testing.T) {
 	r.Use(func(c *gin.Context) { c.Set("user_id", "a1") })
 	r.GET("/users", h.List)
 	r.PATCH("/users/:id/role", h.SetRole)
+	r.POST("/users/:id/password", h.ResetPassword)
 	do := func(method, path, body string) (int, string) {
 		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
 		req.Header.Set("Content-Type", "application/json")
@@ -65,5 +67,24 @@ func TestUserAdmin(t *testing.T) {
 	}
 	if code, _ := do("PATCH", "/users/u1/role", `{"role":"user"}`); code != 200 {
 		t.Fatalf("degradar: %d", code)
+	}
+
+	// reseteo de contraseña
+	if code, _ := do("POST", "/users/a1/password", ""); code != http.StatusForbidden {
+		t.Fatalf("no debe resetearse la propia: %d", code)
+	}
+	if code, _ := do("POST", "/users/nadie/password", ""); code != http.StatusNotFound {
+		t.Fatalf("inexistente: %d", code)
+	}
+	code, body = do("POST", "/users/u1/password", "")
+	if code != 200 {
+		t.Fatalf("reset: %d %s", code, body)
+	}
+	var pwd, hash string
+	pwd = body[strings.Index(body, `"password":"`)+len(`"password":"`):]
+	pwd = pwd[:strings.Index(pwd, `"`)]
+	sqlDB.QueryRow(`SELECT password_hash FROM users WHERE id='u1'`).Scan(&hash)
+	if len(pwd) != 12 || !auth.CheckPassword(hash, pwd) {
+		t.Fatalf("la contraseña devuelta no coincide con el hash guardado: %q", pwd)
 	}
 }
