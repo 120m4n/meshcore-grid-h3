@@ -145,8 +145,9 @@ aplican; ahí se revierten reglas globales (`label` en columna, `input` de
 Lee `/data/MeshAzimuth-repetidores.json` (array de `{name, hashPrefix,
 latitude, longitude, ...}`) una vez al cargar el mapa, lo valida
 (`map/repeatersParse.ts`, ítems inválidos se descartan con `console.warn`),
-lo convierte a GeoJSON `Point` y lo dibuja en un `markerClusterGroup`
-(`repeatersLayer` en `setup.ts`, sin límites de zoom, overlay
+lo convierte a GeoJSON `Point` y lo dibuja en un `featureGroup` **sin
+clustering** (`repeatersLayer` en `setup.ts`; featureGroup y no layerGroup
+porque `measureTools.ts` escucha `click` en la capa; sin límites de zoom, overlay
 «Repetidoras» en el control de capas). Si el archivo o la carpeta no
 existen, no pasa nada. En Docker, `infra/web-data/` se monta read-only en
 `/usr/share/nginx/html/data` (no usar `infra/data/`: ahí vive

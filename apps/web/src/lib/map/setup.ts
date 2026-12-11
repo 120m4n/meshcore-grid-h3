@@ -1,7 +1,4 @@
 import L from 'leaflet';
-import 'leaflet.markercluster';
-import 'leaflet.markercluster/dist/MarkerCluster.css';
-import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { CENTER, INITIAL_ZOOM, MIN_ZOOM, MAX_ZOOM } from '../mapBounds.ts';
 import './webcomponents/mc-map-toolbar.ts';
 
@@ -39,8 +36,9 @@ const hillshade = L.tileLayer(
   { attribution: 'Esri, USGS, NOAA', maxNativeZoom: 13 }
 );
 grayLight.addTo(map); // default
-// Sin minZoom/maxZoom: visible a toda escala; al alejar se agrupa en clusters.
-export const repeatersLayer = L.markerClusterGroup({ maxClusterRadius: 50 }).addTo(map);
+// Sin minZoom/maxZoom y SIN clustering: todas las repetidoras se ven siempre.
+// featureGroup (no layerGroup) para que 'click' de los marcadores llegue a la capa.
+export const repeatersLayer = L.featureGroup().addTo(map);
 L.control.layers(
   { 'Gris claro': grayLight, 'Gris oscuro': grayDark, 'OSM': osmLight, 'Hillshade': hillshade },
   { 'Repetidoras': repeatersLayer },
