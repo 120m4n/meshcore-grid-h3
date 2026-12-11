@@ -41,6 +41,7 @@ func New(db *sql.DB, cfg config.Config) *gin.Engine {
 	reportH := &handlers.ReportHandler{DB: db, Cfg: cfg}
 	cellH := &handlers.CellHandler{DB: db}
 	adminH := &handlers.AdminHandler{DB: db}
+	userAdminH := &handlers.UserAdminHandler{DB: db}
 	inviteH := &handlers.InviteHandler{DB: db}
 	importH := &handlers.ImportHandler{DB: db, Cfg: cfg}
 	simH := &handlers.SimulationHandler{
@@ -78,6 +79,8 @@ func New(db *sql.DB, cfg config.Config) *gin.Engine {
 				admin.DELETE("/cells/:h3_index", adminH.DeleteCell)
 				admin.PATCH("/cells/:h3_index/score", adminH.UpdateCellScore)
 				admin.DELETE("/cells/:h3_index/score", adminH.RevertCellScore)
+				admin.GET("/users", userAdminH.List)
+				admin.PATCH("/users/:id/role", userAdminH.SetRole)
 				admin.POST("/invite-codes", inviteH.Generate)
 				admin.GET("/invite-codes", inviteH.List)
 				admin.POST("/simulations/radial", middleware.RateLimit(middleware.PerHour(cfg.SimulationsRateLimitPerHour), cfg.SimulationsRateLimitBurst), simH.Radial)

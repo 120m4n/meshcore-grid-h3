@@ -120,6 +120,15 @@ finito, lat -5..14, lon -82..-66; igual a `COLOMBIA_BOUNDS` del frontend). Red d
 seguridad en la base: migración `0008` (triggers `BEFORE INSERT` en `reports` e
 `import_rows`, ±90/±180) para scripts o SQL directo que se saltan la API.
 
+### Gestión de usuarios (admin)
+
+`GET /admin/users` (sin `password_hash`; `mine` marca al propio admin) y
+`PATCH /admin/users/:id/role` (`user|admin`). Un admin no cambia su propio rol, así que
+siempre queda al menos uno. Cada cambio se audita en `user_role_changes` (migración `0009`,
+aditiva). El rol viaja en el JWT: el afectado debe volver a iniciar sesión (un admin degradado
+conserva el acceso hasta que su token expire). UI: sección «Usuarios» de `/admin`
+(`lib/admin/users.ts`).
+
 ### Migraciones
 
 `internal/db/migrations/*.sql` se embeben con `//go:embed` y se aplican
