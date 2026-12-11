@@ -224,6 +224,7 @@ export interface ImportBatch {
   min_lat: number; max_lat: number; min_lon: number; max_lon: number;
   status: 'pending' | 'approved' | 'rejected' | 'revoked';
   reviewer: string | null; reviewed_at: string | null; review_note: string | null; created_at: string;
+  mine?: boolean; // lo subió el usuario actual (no puede aprobarlo)
 }
 export interface ImportCell {
   h3_index: string; registros: number; saltos: number; saltos_unico: number | null; clase: 'buena' | 'unica';

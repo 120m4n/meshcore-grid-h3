@@ -1,6 +1,7 @@
 import { adminImportCells, adminListImports, reviewImport, type ImportBatch } from '../api.ts';
 import { createCellMap, fromApi } from '../info/cellMap.ts';
 import { formatDateTimeBogota } from '../datetime.ts';
+import { showToast } from '../toast.ts';
 
 const LABEL: Record<ImportBatch['status'], string> = {
   pending: 'Pendiente', approved: 'Aprobado', rejected: 'Rechazado', revoked: 'Revocado',
@@ -35,7 +36,11 @@ export function initImports() {
         const actions = document.createElement('div'); actions.className = 'table-actions';
         actions.append(btn('Ver', 'view', b, 'btn-secondary'));
         if (b.status === 'pending') {
-          actions.append(btn('Aprobar', 'approved', b, 'btn-secondary'), btn('Rechazar', 'rejected', b, 'btn-danger'));
+          if (b.mine) { // quien sube no aprueba: otro admin debe hacerlo (trazabilidad)
+            const hint = document.createElement('span'); hint.className = 'hint'; hint.textContent = 'Lo subiste tú: debe aprobarlo otro admin';
+            actions.append(hint);
+          } else actions.append(btn('Aprobar', 'approved', b, 'btn-secondary'));
+          actions.append(btn('Rechazar', 'rejected', b, 'btn-danger'));
         } else if (b.status === 'approved') {
           actions.append(btn('Revocar', 'revoked', b, 'btn-danger'));
         }
@@ -69,6 +74,7 @@ export function initImports() {
       load();
     } catch (err: any) {
       status.textContent = `Error: ${err.message}`;
+      showToast(err.message, 'error'); // el texto de estado queda bajo la tabla y no se ve
     }
   });
 

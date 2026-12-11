@@ -40,12 +40,13 @@ type importBatch struct {
 	ReviewedAt  *string `json:"reviewed_at"`
 	ReviewNote  *string `json:"review_note"`
 	CreatedAt   string  `json:"created_at"`
+	Mine        bool    `json:"mine"` // lo subió quien consulta: no puede aprobarlo
 }
 
 const importBatchSelect = `
 	SELECT b.id, b.filename, COALESCE(u.display_name,''), b.row_count, b.duplicates, b.rejected_count,
 	       b.outside_count, b.min_lat, b.max_lat, b.min_lon, b.max_lon, b.status,
-	       rv.display_name, b.reviewed_at, b.review_note, b.created_at
+	       rv.display_name, b.reviewed_at, b.review_note, b.created_at, b.uploader_id
 	FROM import_batches b
 	LEFT JOIN users u ON u.id = b.uploader_id
 	LEFT JOIN users rv ON rv.id = b.reviewed_by`
@@ -57,14 +58,17 @@ func (h *ImportHandler) listBatches(c *gin.Context, where string, args ...any) {
 		return
 	}
 	defer rows.Close()
+	me, _ := c.Get("user_id")
 	out := []importBatch{}
 	for rows.Next() {
 		var b importBatch
+		var uploaderID string
 		if err := rows.Scan(&b.ID, &b.Filename, &b.Uploader, &b.Rows, &b.Duplicates, &b.Rejected,
 			&b.OutsideArea, &b.MinLat, &b.MaxLat, &b.MinLon, &b.MaxLon, &b.Status,
-			&b.Reviewer, &b.ReviewedAt, &b.ReviewNote, &b.CreatedAt); err != nil {
+			&b.Reviewer, &b.ReviewedAt, &b.ReviewNote, &b.CreatedAt, &uploaderID); err != nil {
 			continue
 		}
+		b.Mine = uploaderID == me
 		out = append(out, b)
 	}
 	c.JSON(http.StatusOK, out)
