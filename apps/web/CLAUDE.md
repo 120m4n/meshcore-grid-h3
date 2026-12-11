@@ -89,7 +89,9 @@ puede panear libremente (la red nació en Santander pero ya no se limita
 a él). Al cargar, `loadCells()` hace `fitBounds` a las celdas aceptadas; sin
 celdas se queda en la vista de Colombia. `COLOMBIA_BOUNDS` es un rectángulo
 holgado usado solo para validar coordenadas escritas a mano
-(`map/coordSearch.ts`), no para limitar el mapa.
+(`map/coordSearch.ts`) y para que `fitBounds` ignore celdas con coordenadas
+corruptas (`inColombia`; en la base real hay reportes con lon sin punto decimal,
+p.ej. `732842049.0`, que H3 envuelve a otro océano). No limita el paneo.
 
 ### Referencia visual: `image_mock_base.png`
 
