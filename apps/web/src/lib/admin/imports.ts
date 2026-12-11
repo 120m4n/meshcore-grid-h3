@@ -61,6 +61,11 @@ export function initImports() {
       const note = window.prompt('Nota (opcional):') ?? null;
       if (note === null) return; // cancelar
       await reviewImport(id, action as 'approved' | 'rejected' | 'revoked', note);
+      // El service worker sirve GET /cells desde caché (stale-while-revalidate, hasta 10 min):
+      // sin esto el mapa principal seguiría mostrando las celdas de antes de aprobar/revocar.
+      if ('caches' in window) {
+        for (const k of await caches.keys()) if (k.startsWith('meshcore-api-')) await caches.delete(k);
+      }
       load();
     } catch (err: any) {
       status.textContent = `Error: ${err.message}`;
