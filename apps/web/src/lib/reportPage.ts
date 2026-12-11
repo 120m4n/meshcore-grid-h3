@@ -6,7 +6,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png?url';
 import markerIcon from 'leaflet/dist/images/marker-icon.png?url';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png?url';
 import { createReport } from './api.ts';
-import { CENTER, SANTANDER_BOUNDS, MIN_ZOOM, MAX_ZOOM } from './mapBounds.ts';
+import { CENTER, INITIAL_ZOOM, MIN_ZOOM, MAX_ZOOM } from './mapBounds.ts';
 import { showToast } from './toast.ts';
 import { watchFilteredPosition } from './geoWatch.ts';
 
@@ -101,11 +101,9 @@ function ensurePickerMap() {
   if (pickerMap) return;
   pickerMap = L.map('map-picker', {
     center: CENTER,
-    zoom: 11,
+    zoom: INITIAL_ZOOM,
     minZoom: MIN_ZOOM,
     maxZoom: MAX_ZOOM,
-    maxBounds: SANTANDER_BOUNDS,
-    maxBoundsViscosity: 1.0,
   });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
     attribution: 'Esri, HERE, Garmin, &copy; OpenStreetMap contributors',

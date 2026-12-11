@@ -115,8 +115,8 @@ func (h *AdminHandler) ReviewReport(c *gin.Context) {
 
 // recomputeCellAggregate recalcula score_pct/report_count/last_report_at
 // y la geometría (geom) para una celda H3, a partir de sus reportes
-// aprobados. Si ya no quedan reportes aprobados Y no hay un override
-// manual activo, elimina la fila.
+// aprobados más los registros de lotes CSV aprobados. Si no queda ni
+// uno ni otro Y no hay un override manual activo, elimina la fila.
 //
 // Si hay un override manual (cell_overrides, ver AdminHandler.UpdateCellScore),
 // score_pct queda "fijado" al valor del admin — no lo pisa el promedio
@@ -144,35 +144,56 @@ func recomputeCellAggregate(db sqlExecutor, h3Index string) error {
 	overridden := err == nil
 
 	var (
-		scorePct     sql.NullFloat64
+		repSum       sql.NullFloat64 // suma de calidad 0..3 de reportes aprobados
 		reportCount  int
 		lastReportAt sql.NullString
 	)
 	err = db.QueryRow(`
 		SELECT
-			AVG(CASE signal_quality
+			SUM(CASE signal_quality
 				WHEN 'sin_cobertura' THEN 0
 				WHEN 'debil' THEN 1
 				WHEN 'buena' THEN 2
 				WHEN 'excelente' THEN 3
-			END) / 3.0 * 100,
+			END),
 			COUNT(*),
 			MAX(created_at)
 		FROM reports
 		WHERE h3_index = ? AND status = 'approved'
-	`, h3Index).Scan(&scorePct, &reportCount, &lastReportAt)
+	`, h3Index).Scan(&repSum, &reportCount, &lastReportAt)
 	if err != nil {
 		return err
 	}
 
-	if reportCount == 0 && !overridden {
+	// Cada registro único de un lote CSV aprobado cuenta como un reporte
+	// virtual (ver importQualitySQL); report_count sigue siendo solo de
+	// reportes reales.
+	var (
+		impCount int
+		impSum   float64
+		impLast  sql.NullString
+	)
+	err = db.QueryRow(`
+		SELECT COUNT(*), COALESCE(SUM(`+importQualitySQL+`),0), MAX(ra)
+		FROM (`+approvedUniqueImportRows("AND r.h3_index = ?")+`)`, h3Index).Scan(&impCount, &impSum, &impLast)
+	if err != nil {
+		return err
+	}
+
+	if reportCount == 0 && impCount == 0 && !overridden {
 		_, err := db.Exec(`DELETE FROM cell_agg WHERE h3_index = ?`, h3Index)
 		return err
 	}
 
-	finalScore := scorePct.Float64
+	var finalScore float64
+	if n := reportCount + impCount; n > 0 {
+		finalScore = (repSum.Float64 + impSum) / float64(n) / 3.0 * 100
+	}
 	if overridden {
 		finalScore = overrideScore.Float64
+	}
+	if impLast.Valid && (!lastReportAt.Valid || impLast.String > lastReportAt.String) {
+		lastReportAt = impLast // ambos son "YYYY-MM-DD HH:MM:SS", comparables como texto
 	}
 	finalLastReportAt := lastReportAt.String
 	if !lastReportAt.Valid {

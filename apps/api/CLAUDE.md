@@ -120,3 +120,30 @@ en orden alfabético en cada arranque (`db.Migrate`), sin tabla de versión
 ni framework de migraciones — cada archivo debe ser idempotente
 (`CREATE TABLE IF NOT EXISTS`). Nueva migración = nuevo archivo numerado
 `000N_*.sql`.
+
+### Importación de CSV de saltos: otra vía (diferida) de alimentar `cell_agg`
+
+El CSV no es una capa aparte: sus registros terminan en las mismas celdas
+que los reportes (ambos miden calidad de señal, por métodos distintos).
+`POST /imports` (autenticado, multipart `file`, 5 MB) guarda un lote en
+`import_batches` + `import_rows` (migraciones `0006`/`0007`, aditivas) con
+estado `pending`; el servidor revalida el CSV (`parseImportCSV`, contrato en
+`apps/web/docs/import-contract.md`), ignora `texto`, deduplica por
+`(remitente, lat, lon)` y calcula H3 él mismo. `PATCH /admin/imports/:id`
+(`pending→approved|rejected`, `approved→revoked`) deja
+`reviewed_by/reviewed_at/review_note`; nadie aprueba su propio lote y nunca se
+borran filas.
+
+Al aprobar/revocar, en la **misma transacción** que el cambio de estado, se
+llama `recomputeCellAggregate` para cada celda del lote. Esa función suma,
+junto a los reportes aprobados, un **reporte virtual por registro único**
+(`approvedUniqueImportRows`, dedupe entre lotes, gana el peor `saltos`) con
+la calidad de `importQualitySQL`: 0 saltos=excelente, 1=buena, 2+=débil,
+sin dato=buena. Un solo `score_pct` por celda (respeta `cell_overrides`);
+`report_count` cuenta solo reportes reales y `GET /cells` agrega
+`import_records`/`import_saltos` calculados al servir. `DeleteCell` solo
+revoca reportes: los datos CSV se quitan revocando el lote.
+`GET /imports/mine`, `GET /imports/mine/cells` (mis lotes pendientes, para
+verlos con estilo «no aprobado») y `GET /admin/imports[/:id/cells]` son de
+solo lectura. `outside_area` cuenta filas fuera del rectángulo de Colombia.
+Tests: `import_handler_test.go`.

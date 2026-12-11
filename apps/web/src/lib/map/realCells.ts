@@ -48,6 +48,9 @@ export async function loadCells(isAdmin: boolean) {
         <strong>Conectividad:</strong> ${cell.score_pct.toFixed(0)}%<br/>
         <strong>Reportes:</strong> ${cell.report_count}<br/>
         <strong>Último reporte:</strong> ${formatDateTimeBogota(cell.last_report_at)}
+        ${cell.import_records > 0
+          ? `<br/><strong>Por saltos (CSV):</strong> ${cell.import_records} registro(s), ${cell.import_saltos} salto(s)`
+          : ''}
       `);
       // evitar que el clic sobre una celda real también dispare el
       // creador/eliminador de celdas de prueba del mapa

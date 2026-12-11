@@ -1,0 +1,65 @@
+---
+import 'leaflet/dist/leaflet.css';
+import '../styles/global.css';
+---
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="theme-color" content="#0a1420" />
+  <title>Información — MeshCore Santander</title>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">Información</h1>
+    <nav><a href="/">Volver al mapa</a></nav>
+  </header>
+
+  <main class="info-page">
+    <section class="info-card">
+      <p class="hint">Carga <code>coordenadas_todas.csv</code> (ver <code>docs/import-contract.md</code>). Se procesa en tu navegador; el archivo no se envía al servidor.</p>
+      <input type="file" id="file" accept=".csv,text/csv" aria-label="Archivo CSV" />
+      <p class="hint">Tu archivo no se publica hasta que un administrador lo apruebe; entonces sus registros se suman a las celdas del mapa principal.</p>
+      <button id="send" class="btn-primary" hidden>Enviar a revisión</button>
+    </section>
+    <div id="err" class="info-err" role="alert" hidden></div>
+    <div id="summary" class="info-card" hidden></div>
+    <div id="map" class="info-map"></div>
+    <p class="hint info-legend">
+      <span class="lg lg-good"></span>Buena señal (más de 1 registro)
+      <span class="lg lg-uniq"></span>Única
+      · Punteado = <strong>pendiente de revisión</strong>; al aprobarse pasa al mapa principal.
+    </p>
+    <section class="info-card" id="tbl-wrap" hidden>
+      <h2 id="tbl-title" class="section-title"></h2>
+      <table id="tbl">
+        <thead><tr><th>Celda H3</th><th>Clase</th><th>Registros</th><th>Saltos</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <section class="info-card" id="mine-wrap" hidden>
+      <h2 class="section-title">Mis envíos</h2>
+      <table id="mine">
+        <thead><tr><th>Archivo</th><th>Enviado</th><th>Filas</th><th>Estado</th><th>Revisión</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <details id="rej" class="info-card" hidden><summary></summary><ul></ul></details>
+  </main>
+
+  <script src="../lib/infoPage.ts"></script>
+</body>
+</html>
+
+<style is:global>
+  .info-page { max-width: 760px; width: 100%; margin: 0 auto; padding: 0 0.75rem 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; }
+  .info-card { background: var(--surface); border: 1px solid var(--border-bright); border-radius: 8px; padding: 0.6rem; }
+  .info-err { background: #3b1717; color: #ffb4b4; border-radius: 8px; padding: 0.6rem; }
+  .info-legend .lg { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 8px; border: 2px dashed; vertical-align: middle; }
+  .info-legend .lg-good { border-color: #34d7c0; } .info-legend .lg-uniq { border-color: #f0b429; }
+  .info-map { height: 320px; border-radius: 8px; border: 1px solid var(--border-bright); }
+  .info-page table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .info-page th, .info-page td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border-bright); }
+  .info-page #tbl td:nth-child(n+3), .info-page #tbl th:nth-child(n+3) { text-align: right; }
+</style>

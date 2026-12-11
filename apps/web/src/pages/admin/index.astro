@@ -1,4 +1,5 @@
 ---
+import 'leaflet/dist/leaflet.css';
 import '../../styles/global.css';
 ---
 <html lang="es">
@@ -57,6 +58,21 @@ import '../../styles/global.css';
       <span id="cells-page-indicator" class="hint"></span>
       <button id="cells-next" class="btn-secondary btn-sm">Siguiente</button>
     </div>
+
+    <h2 class="section-title">Importaciones de saltos (CSV)</h2>
+    <div class="table-scroll">
+      <table id="imports-table">
+        <thead>
+          <tr>
+            <th>Archivo</th><th>Subido por</th><th>Enviado</th><th>Filas</th><th>Fuera de Colombia</th>
+            <th>Área (lat / lon)</th><th>Estado</th><th>Revisión</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p id="imports-status" class="hint"></p>
+    <div id="imports-map" style="height:320px;border-radius:8px" hidden></div>
 
     <h2 class="section-title">Códigos de invitación</h2>
     <button id="btn-generate-invite" class="btn-secondary">Generar código</button>

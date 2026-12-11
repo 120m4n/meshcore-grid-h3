@@ -121,7 +121,8 @@ Ir a http://localhost:8081/reportar (logueado con la cuenta de prueba).
 1. Seleccionar "Clic en el mapa".
 2. **Esperado:** aparece un mini-mapa embebido (`#map-picker`) con el
    hint "Hacé clic en el mapa para elegir la ubicación."
-3. Hacer clic en cualquier punto dentro de Bucaramanga/Santander.
+3. Hacer clic en cualquier punto del mapa (el mini-mapa abre en Colombia
+   entera, zoom 6, y se puede panear libremente).
 4. **Esperado:** aparece un marcador y el hint cambia a mostrar
    lat/lon elegidos.
 5. Completar calidad de señal → **Enviar reporte**.
@@ -187,8 +188,9 @@ sección 3).
 
 Ir a http://localhost:8081/ (sin login necesario).
 
-1. **Esperado al cargar:** mapa centrado en el extent de las celdas
-   reales (o en Bucaramanga si no hay ninguna), capa base oscura
+1. **Esperado al cargar:** mapa encuadrado (`fitBounds`) a las celdas
+   aceptadas (o en Colombia entera, zoom 6, si no hay ninguna) y sin
+   restricción de paneo, capa base oscura
    (CartoDB dark) activa por defecto, con selector de capas (ícono
    superior derecho) que permite cambiar a OSM claro.
 2. Click en una celda coloreada (reporte aprobado de la sección 3).

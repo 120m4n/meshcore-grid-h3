@@ -2,19 +2,16 @@ import L from 'leaflet';
 import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
-import { CENTER, SANTANDER_BOUNDS, MIN_ZOOM, MAX_ZOOM } from '../mapBounds.ts';
+import { CENTER, INITIAL_ZOOM, MIN_ZOOM, MAX_ZOOM } from '../mapBounds.ts';
 import './webcomponents/mc-map-toolbar.ts';
 
 export const map = L.map('map', {
   center: CENTER,
-  // zoom 13, no 11: una celda H3 resolución 8 mide ~460m de lado y a
-  // zoom 11 ocupa unos pocos píxeles — se ve como un punto oscuro
-  // indistinguible en vez de un hexágono de color.
-  zoom: 13,
+  // Colombia entera; loadCells() hace fitBounds a las celdas aceptadas.
+  // Sin maxBounds a propósito: la red ya no se limita a Santander.
+  zoom: INITIAL_ZOOM,
   minZoom: MIN_ZOOM,
   maxZoom: MAX_ZOOM,
-  maxBounds: SANTANDER_BOUNDS,
-  maxBoundsViscosity: 1.0,
 });
 
 // dos mapas base, ambos cacheados por el service worker (public/sw.js)
@@ -53,8 +50,6 @@ L.control.layers(
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
-
-map.setMaxBounds(SANTANDER_BOUNDS);
 
 export const cellLayer = L.layerGroup().addTo(map);
 export const tempPointsLayer = L.layerGroup().addTo(map);
