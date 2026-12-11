@@ -49,9 +49,14 @@ type CellHandler struct {
 func (h *CellHandler) List(c *gin.Context) {
 	rows, err := h.DB.Query(`
 		SELECT c.h3_index, c.score_pct, c.report_count, c.last_report_at,
-		       co.h3_index IS NOT NULL AS manual_override
+		       co.h3_index IS NOT NULL AS manual_override,
+		       COALESCE(i.records, 0), COALESCE(i.saltos, 0)
 		FROM cell_agg c
 		LEFT JOIN cell_overrides co ON co.h3_index = c.h3_index
+		LEFT JOIN (
+			SELECT h3_index, COUNT(*) AS records, COALESCE(SUM(s), 0) AS saltos
+			FROM (` + approvedUniqueImportRows("") + `) GROUP BY h3_index
+		) i ON i.h3_index = c.h3_index
 		ORDER BY c.h3_index
 	`)
 	if err != nil {
@@ -63,7 +68,8 @@ func (h *CellHandler) List(c *gin.Context) {
 	cells := []models.CellAggregate{}
 	for rows.Next() {
 		var cell models.CellAggregate
-		if err := rows.Scan(&cell.H3Index, &cell.ScorePct, &cell.ReportCount, &cell.LastReportAt, &cell.ManualOverride); err != nil {
+		if err := rows.Scan(&cell.H3Index, &cell.ScorePct, &cell.ReportCount, &cell.LastReportAt, &cell.ManualOverride,
+			&cell.ImportRecords, &cell.ImportSaltos); err != nil {
 			continue
 		}
 		if code, err := h3util.CellPlusCode(cell.H3Index); err == nil {

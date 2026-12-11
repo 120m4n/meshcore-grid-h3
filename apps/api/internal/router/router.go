@@ -42,6 +42,7 @@ func New(db *sql.DB, cfg config.Config) *gin.Engine {
 	cellH := &handlers.CellHandler{DB: db}
 	adminH := &handlers.AdminHandler{DB: db}
 	inviteH := &handlers.InviteHandler{DB: db}
+	importH := &handlers.ImportHandler{DB: db, Cfg: cfg}
 	simH := &handlers.SimulationHandler{
 		Elevation:      los.NewHTTPElevationProvider(cfg.DemAPIURL, cfg.DemMaxRequestsPerSec),
 		DemSourceLabel: cfg.DemSourceLabel,
@@ -61,6 +62,9 @@ func New(db *sql.DB, cfg config.Config) *gin.Engine {
 		{
 			authed.GET("/me", authH.Me)
 			authed.POST("/reports", reportH.Create)
+			authed.POST("/imports", importH.Create)
+			authed.GET("/imports/mine", importH.Mine)
+			authed.GET("/imports/mine/cells", importH.MineCells)
 
 			admin := authed.Group("/admin")
 			admin.Use(middleware.RequireAdmin())
@@ -68,6 +72,9 @@ func New(db *sql.DB, cfg config.Config) *gin.Engine {
 				admin.GET("/reports", adminH.ListReports)
 				admin.PATCH("/reports/:id", adminH.ReviewReport)
 				admin.GET("/export.csv", adminH.ExportCSV)
+				admin.GET("/imports", importH.AdminList)
+				admin.PATCH("/imports/:id", importH.Review)
+				admin.GET("/imports/:id/cells", importH.AdminBatchCells)
 				admin.DELETE("/cells/:h3_index", adminH.DeleteCell)
 				admin.PATCH("/cells/:h3_index/score", adminH.UpdateCellScore)
 				admin.DELETE("/cells/:h3_index/score", adminH.RevertCellScore)

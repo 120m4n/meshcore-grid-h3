@@ -80,12 +80,16 @@ igual que antes de esta feature.
 "Actualizar mapa" (`btn-refresh`) — deliberadamente sin WebSocket ni
 polling.
 
-### Acotamiento geográfico
+### Alcance geográfico: toda Colombia
 
-El mapa Leaflet está fijado a Santander/Bucaramanga (`maxBounds`,
-`minZoom=9`, `maxZoom=14`) — es un mapa de referencia regional, no de
-navegación general; cualquier cambio a bounds/zoom en `index.astro` debe
-respetar ese propósito.
+`lib/mapBounds.ts` es la única fuente del encuadre (mapa público, selector
+de `/reportar` y `/informacion`): vista inicial `CENTER=[4.57,-74.30]` con
+`INITIAL_ZOOM=6`, `MIN_ZOOM=5`, `MAX_ZOOM=17` y **sin `maxBounds`** — se
+puede panear libremente (la red nació en Santander pero ya no se limita
+a él). Al cargar, `loadCells()` hace `fitBounds` a las celdas aceptadas; sin
+celdas se queda en la vista de Colombia. `COLOMBIA_BOUNDS` es un rectángulo
+holgado usado solo para validar coordenadas escritas a mano
+(`map/coordSearch.ts`), no para limitar el mapa.
 
 ### Referencia visual: `image_mock_base.png`
 
@@ -137,3 +141,23 @@ existen, no pasa nada. En Docker, `infra/web-data/` se monta read-only en
 `/usr/share/nginx/html/data` (no usar `infra/data/`: ahí vive
 `meshcore.db`); en dev, `apps/web/public/data/`. Chequeo:
 `node --experimental-strip-types src/lib/map/repeatersCheck.mjs`.
+
+### `/informacion`: CSV de saltos, con revisión de admin
+
+Usuarios logueados (redirige a `/login` sin token). El CSV es otra vía,
+diferida, de alimentar las **mismas celdas** de calidad de señal (no una capa
+aparte). Se previsualiza en un Web Worker (`lib/info/csvWorker.ts` →
+`aggregate.ts`, contrato en `docs/import-contract.md`); esa vista **no se
+publica**. «Enviar a revisión» sube el archivo a `POST /imports`
+(`uploadImport` en `api.ts`, multipart: no usa `apiFetch`, que fuerza JSON) y el
+backend revalida y recalcula H3. Todo lo no aprobado (vista previa y «Mis
+envíos» pendientes, `GET /imports/mine/cells`) se dibuja con **contorno punteado**
+(`cellMap.draw(cells, pending=true)`); al aprobarse, sus registros pasan a
+`cell_agg` y se ven en el mapa principal, cuyo popup añade «Por saltos (CSV)».
+La revisión (aprobar/rechazar/revocar con nota) está en `/admin`
+(`lib/admin/imports.ts`). `lib/info/cellMap.ts` es el mapa compartido; sin
+`maxBounds` a propósito. Una celda H3 res. 8 (~460 m) no se ve a zoom 6, así
+que `lib/map/cellPoi.ts` agrega un **punto (POI) por celda**, en cluster, visible
+hasta zoom 12 (el mapa principal lo usa igual para `cell_agg`); clic = acercar. Chequeo: `node --experimental-strip-types
+src/lib/info/aggregateCheck.mjs`. `aggregate.ts` y el parser Go
+(`import_handler.go`) implementan el mismo contrato: cambiar uno exige el otro.

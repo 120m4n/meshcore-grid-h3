@@ -1,4 +1,4 @@
-# MeshCore Map — Santander
+# MeshCore Map — Colombia
 
 Mapa de disponibilidad de red MeshCore usando celdas H3, con reportes de
 conectividad enviados por usuarios y moderados por administradores.
@@ -84,9 +84,10 @@ sqlite3 infra/data/meshcore.db \
   estado a `approved`/`rejected` vía `PATCH /api/v1/admin/reports/:id`.
 - **Actualización del mapa**: manual (botón "Actualizar mapa" + carga
   inicial), sin WebSocket, según lo definido contigo.
-- **Acotamiento geográfico**: `maxBounds` a la caja de Santander,
-  `minZoom=9`, `maxZoom=14`, centrado en Bucaramanga — mapa de referencia,
-  no de navegación.
+- **Alcance geográfico**: toda Colombia, sin `maxBounds`. Vista inicial
+  centro `[4.57, -74.30]` zoom 6, `minZoom=5`, `maxZoom=17`; al cargar se
+  hace `fitBounds` a las celdas aceptadas. `COLOMBIA_BOUNDS` solo valida
+  coordenadas escritas a mano, no limita el paneo.
 
 ## Pendientes / siguientes pasos sugeridos
 

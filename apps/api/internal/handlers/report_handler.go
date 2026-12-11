@@ -53,7 +53,7 @@ func (h *ReportHandler) Create(c *gin.Context) {
 		userID, in.SignalQuality, in.Message,
 	)
 	if err != nil {
-		respondError(c, http.StatusInternalServerError, "no se pudo guardar el reporte")
+		respondSaveError(c, err, "no se pudo guardar el reporte")
 		return
 	}
 

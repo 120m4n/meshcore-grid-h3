@@ -4,7 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Mapa de disponibilidad de red MeshCore en Santander (Colombia): celdas H3
+Mapa de disponibilidad de red MeshCore en Colombia (la red nació en Santander y
+sigue siendo su foco): celdas H3
 coloreadas por calidad de señal, alimentadas por reportes de usuarios
 moderados por administradores. Monorepo con dos apps independientes
 (`apps/api` en Go, `apps/web` en Astro) más `infra/` para el despliegue

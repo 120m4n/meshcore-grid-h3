@@ -31,6 +31,9 @@ export interface CellAggregate {
   last_report_at: string;
   plus_code: string;
   manual_override: boolean;
+  // aporte de lotes CSV aprobados (registros únicos y suma de saltos); 0 si no hay
+  import_records: number;
+  import_saltos: number;
 }
 
 export function getCells(): Promise<CellAggregate[]> {
@@ -213,3 +216,31 @@ export function simulateRadialLOS(
     signal,
   });
 }
+
+// --- Importación de CSV de saltos (lotes revisados por un admin) ---
+export interface ImportBatch {
+  id: string; filename: string; uploader: string;
+  rows: number; duplicates: number; rejected: number; outside_area: number;
+  min_lat: number; max_lat: number; min_lon: number; max_lon: number;
+  status: 'pending' | 'approved' | 'rejected' | 'revoked';
+  reviewer: string | null; reviewed_at: string | null; review_note: string | null; created_at: string;
+}
+export interface ImportCell {
+  h3_index: string; registros: number; saltos: number; saltos_unico: number | null; clase: 'buena' | 'unica';
+}
+
+// multipart: apiFetch fuerza Content-Type JSON, así que aquí va fetch directo.
+export async function uploadImport(file: File): Promise<{ id: string; rows: number; duplicates: number; outside_area: number; rejected_total: number; message: string }> {
+  const body = new FormData();
+  body.append('file', file);
+  const res = await fetch(`${API_URL}/api/v1/imports`, { method: 'POST', headers: authHeaders(), body });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || `Error ${res.status}`);
+  return json;
+}
+export const getMyImports = (): Promise<ImportBatch[]> => apiFetch('/api/v1/imports/mine');
+export const getMyPendingImportCells = (): Promise<ImportCell[]> => apiFetch('/api/v1/imports/mine/cells');
+export const adminListImports = (): Promise<ImportBatch[]> => apiFetch('/api/v1/admin/imports');
+export const adminImportCells = (id: string): Promise<ImportCell[]> => apiFetch(`/api/v1/admin/imports/${id}/cells`);
+export const reviewImport = (id: string, status: 'approved' | 'rejected' | 'revoked', note: string) =>
+  apiFetch(`/api/v1/admin/imports/${id}`, { method: 'PATCH', body: JSON.stringify({ status, note }) });

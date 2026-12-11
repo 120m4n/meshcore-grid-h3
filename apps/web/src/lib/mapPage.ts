@@ -64,6 +64,7 @@ onUserLocationState((on) => {
 // Mostrar/ocultar nav según sesión
 if (token) {
   document.getElementById('nav-report')!.hidden = false;
+  document.getElementById('nav-info')!.hidden = false;
   const navLogin = document.getElementById('nav-login')!;
   navLogin.textContent = 'Salir';
   navLogin.addEventListener('click', (e) => {

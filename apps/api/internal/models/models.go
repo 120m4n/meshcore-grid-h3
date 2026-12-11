@@ -78,6 +78,10 @@ type CellAggregate struct {
 	LastReportAt   string  `json:"last_report_at"`
 	PlusCode       string  `json:"plus_code"`
 	ManualOverride bool    `json:"manual_override"`
+	// Aporte de lotes CSV aprobados (registros únicos y suma de saltos); se
+	// calcula al servir, no vive en cell_agg. 0 si la celda no tiene datos CSV.
+	ImportRecords int `json:"import_records"`
+	ImportSaltos  int `json:"import_saltos"`
 }
 
 // CellPage es la respuesta de GET /cells cuando se pasa el query param

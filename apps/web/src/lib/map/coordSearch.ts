@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import { showToast } from '../toast.ts';
-import { SANTANDER_BOUNDS } from '../mapBounds.ts';
+import { COLOMBIA_BOUNDS } from '../mapBounds.ts';
 import { map } from './setup.ts';
 import { setTempPoint } from './tempPoint.ts';
 
@@ -28,9 +28,9 @@ function goToCoords(rawText: string) {
 
   const lat = parseFloat(match[1]);
   const lon = parseFloat(match[2]);
-  const [[minLat, minLon], [maxLat, maxLon]] = SANTANDER_BOUNDS;
+  const [[minLat, minLon], [maxLat, maxLon]] = COLOMBIA_BOUNDS;
   if (lat < minLat || lat > maxLat || lon < minLon || lon > maxLon) {
-    showToast('Coordenadas fuera del área de Santander', 'error');
+    showToast('Coordenadas fuera de Colombia', 'error');
     return;
   }
 
