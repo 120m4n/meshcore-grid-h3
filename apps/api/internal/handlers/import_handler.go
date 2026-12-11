@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"math"
 	"net/http"
 	"strconv"
@@ -137,17 +136,8 @@ func parseImportCSV(data []byte, resolution int) (*importParsed, error) {
 	return out, nil
 }
 
-// saveImportFailed responde a un fallo al guardar el lote y deja la causa en el
-// log. Un uploader que ya no existe (violación de FK: JWT firmado válido pero de
-// un usuario que no está en esta base, p.ej. tras restaurar/resetear la DB) es una
-// sesión inválida, no un error del servidor.
 func saveImportFailed(c *gin.Context, err error) {
-	log.Printf("imports: no se pudo guardar el lote: %v", err)
-	if strings.Contains(err.Error(), "FOREIGN KEY") {
-		respondError(c, http.StatusUnauthorized, "sesión inválida: cierra sesión y vuelve a ingresar")
-		return
-	}
-	respondError(c, http.StatusInternalServerError, "no se pudo guardar el lote")
+	respondSaveError(c, err, "no se pudo guardar el lote")
 }
 
 // Create: POST /imports (multipart, campo "file"). El servidor revalida y
