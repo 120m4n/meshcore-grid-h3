@@ -269,3 +269,35 @@ func TestImportFeedsCellAgg(t *testing.T) {
 		t.Fatalf("las filas no se deben borrar: %d", n)
 	}
 }
+
+// Un JWT válido de un usuario que ya no existe (DB restaurada/reseteada) debe dar
+// 401 (volver a ingresar), no un 500 genérico, y no dejar un lote a medias.
+func TestImportStaleUploader(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	sqlDB, _ := sql.Open("sqlite3", "file::memory:?_foreign_keys=on")
+	sqlDB.SetMaxOpenConns(1)
+	if err := db.Migrate(sqlDB); err != nil {
+		t.Fatal(err)
+	}
+	h := &ImportHandler{DB: sqlDB, Cfg: config.Config{H3Resolution: 8}}
+	r := gin.New()
+	r.POST("/imports", func(c *gin.Context) { c.Set("user_id", "usuario-que-ya-no-existe"); h.Create(c) })
+
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	fw, _ := w.CreateFormFile("file", "x.csv")
+	fw.Write([]byte(importHead + "d1,A,0,6.66,-73.05,,,,x,2,,\n"))
+	w.Close()
+	req := httptest.NewRequest("POST", "/imports", &buf)
+	req.Header.Set("Content-Type", w.FormDataContentType())
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("code=%d %s", rec.Code, rec.Body)
+	}
+	var n int
+	sqlDB.QueryRow(`SELECT COUNT(*) FROM import_batches`).Scan(&n)
+	if n != 0 {
+		t.Fatal("no debe quedar un lote a medias")
+	}
+}

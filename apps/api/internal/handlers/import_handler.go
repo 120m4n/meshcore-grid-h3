@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"strconv"
@@ -136,6 +137,19 @@ func parseImportCSV(data []byte, resolution int) (*importParsed, error) {
 	return out, nil
 }
 
+// saveImportFailed responde a un fallo al guardar el lote y deja la causa en el
+// log. Un uploader que ya no existe (violación de FK: JWT firmado válido pero de
+// un usuario que no está en esta base, p.ej. tras restaurar/resetear la DB) es una
+// sesión inválida, no un error del servidor.
+func saveImportFailed(c *gin.Context, err error) {
+	log.Printf("imports: no se pudo guardar el lote: %v", err)
+	if strings.Contains(err.Error(), "FOREIGN KEY") {
+		respondError(c, http.StatusUnauthorized, "sesión inválida: cierra sesión y vuelve a ingresar")
+		return
+	}
+	respondError(c, http.StatusInternalServerError, "no se pudo guardar el lote")
+}
+
 // Create: POST /imports (multipart, campo "file"). El servidor revalida y
 // recalcula H3; el lote queda 'pending' hasta que un admin lo revise.
 func (h *ImportHandler) Create(c *gin.Context) {
@@ -187,7 +201,7 @@ func (h *ImportHandler) Create(c *gin.Context) {
 
 	tx, err := h.DB.Begin()
 	if err != nil {
-		respondError(c, http.StatusInternalServerError, "no se pudo guardar el lote")
+		saveImportFailed(c, err)
 		return
 	}
 	defer tx.Rollback()
@@ -205,24 +219,24 @@ func (h *ImportHandler) Create(c *gin.Context) {
 			respondError(c, http.StatusConflict, "este archivo ya fue enviado y está pendiente o aprobado")
 			return
 		}
-		respondError(c, http.StatusInternalServerError, "no se pudo guardar el lote")
+		saveImportFailed(c, err)
 		return
 	}
 	stmt, err := tx.Prepare(
 		`INSERT INTO import_rows (batch_id, remitente, fecha_hora, lat, lon, saltos, h3_index) VALUES (?,?,?,?,?,?,?)`)
 	if err != nil {
-		respondError(c, http.StatusInternalServerError, "no se pudo guardar el lote")
+		saveImportFailed(c, err)
 		return
 	}
 	defer stmt.Close()
 	for _, r := range p.Rows {
 		if _, err := stmt.Exec(batchID, r.Remitente, r.FechaHora, r.Lat, r.Lon, r.Saltos, r.H3); err != nil {
-			respondError(c, http.StatusInternalServerError, "no se pudo guardar el lote")
+			saveImportFailed(c, err)
 			return
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		respondError(c, http.StatusInternalServerError, "no se pudo guardar el lote")
+		saveImportFailed(c, err)
 		return
 	}
 
