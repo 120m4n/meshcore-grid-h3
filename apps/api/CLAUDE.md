@@ -113,6 +113,13 @@ QGIS vía "Añadir capa de texto delimitado"). El mapa Leaflet en el
 frontend recalcula el boundary del hexágono client-side con `h3-js`
 (`h3.cellToBoundary`), no consume `geom_wkt`.
 
+### Validación de coordenadas
+
+`h3util.ResolveLatLon` rechaza (400) coords o plus codes fuera de Colombia (`InColombia`:
+finito, lat -5..14, lon -82..-66; igual a `COLOMBIA_BOUNDS` del frontend). Red de
+seguridad en la base: migración `0008` (triggers `BEFORE INSERT` en `reports` e
+`import_rows`, ±90/±180) para scripts o SQL directo que se saltan la API.
+
 ### Migraciones
 
 `internal/db/migrations/*.sql` se embeben con `//go:embed` y se aplican

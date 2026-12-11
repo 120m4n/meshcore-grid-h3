@@ -1,12 +1,8 @@
 import L from 'leaflet';
 import { showToast } from '../toast.ts';
-import { COLOMBIA_BOUNDS } from '../mapBounds.ts';
+import { parseLatLon } from '../coords.ts';
 import { map } from './setup.ts';
 import { setTempPoint } from './tempPoint.ts';
-
-// Mismo formato que LAT_LON_PASTE en reportPage.ts:85 — un solo par
-// "lat,lon" separado por coma, sin soportar Plus Codes ni direcciones.
-const LAT_LON_FORMAT = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/;
 
 // Zoom fijo al navegar, igual al que usa geolocalización en vivo
 // (testCells.ts) para consistencia visual entre "ir a mi ubicación" e
@@ -19,20 +15,12 @@ const TARGET_ZOOM = 16;
 let searchToken = 0;
 
 function goToCoords(rawText: string) {
-  const text = rawText.trim();
-  const match = text.match(LAT_LON_FORMAT);
-  if (!match) {
-    showToast('Formato inválido — usá lat,lon (ej: 7.12,-73.13)', 'error');
+  const r = parseLatLon(rawText);
+  if (!r.ok) {
+    showToast(r.error, 'error');
     return;
   }
-
-  const lat = parseFloat(match[1]);
-  const lon = parseFloat(match[2]);
-  const [[minLat, minLon], [maxLat, maxLon]] = COLOMBIA_BOUNDS;
-  if (lat < minLat || lat > maxLat || lon < minLon || lon > maxLon) {
-    showToast('Coordenadas fuera de Colombia', 'error');
-    return;
-  }
+  const { lat, lon } = r;
 
   const token = ++searchToken;
   map.flyTo([lat, lon], TARGET_ZOOM);
@@ -48,10 +36,10 @@ export function initCoordSearch() {
 
   input.addEventListener('paste', (e) => {
     const text = e.clipboardData?.getData('text')?.trim();
-    if (!text || !LAT_LON_FORMAT.test(text)) return;
-    e.preventDefault();
+    if (!text) return;
+    e.preventDefault(); // siempre: nunca dejar texto crudo sin validar en el campo
     input.value = text;
-    goToCoords(text);
+    goToCoords(text); // muestra el error claro si el pegado es inválido
   });
 
   input.addEventListener('keydown', (e) => {

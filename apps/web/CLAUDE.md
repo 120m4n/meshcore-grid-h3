@@ -93,6 +93,15 @@ holgado usado solo para validar coordenadas escritas a mano
 corruptas (`inColombia`; en la base real hay reportes con lon sin punto decimal,
 p.ej. `732842049.0`, que H3 envuelve a otro océano). No limita el paneo.
 
+### Coordenadas: validar en tres capas
+
+`lib/coords.ts` (`parseLatLon`, `checkLatLon`, `fieldError`) es la única puerta para
+coordenadas escritas o pegadas (buscador del mapa y `/reportar`, incluido el paste en
+lat y lon): acepta coma decimal, paréntesis, `°`, `;`, y rechaza fuera de Colombia, lon sin
+punto decimal y lat/lon invertidos. El backend revalida (`h3util.ResolveLatLon` → `InColombia`)
+y la migración `0008` pone triggers `BEFORE INSERT` (±90/±180) en `reports` e `import_rows`.
+Chequeo: `node --experimental-strip-types src/lib/coordsCheck.mjs`.
+
 ### Referencia visual: `image_mock_base.png`
 
 `image_mock_base.png` (raíz del repo) es un mockup de **orientación**

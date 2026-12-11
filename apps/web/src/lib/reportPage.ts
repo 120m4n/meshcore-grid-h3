@@ -8,6 +8,7 @@ import markerShadow from 'leaflet/dist/images/marker-shadow.png?url';
 import { createReport } from './api.ts';
 import { CENTER, INITIAL_ZOOM, MIN_ZOOM, MAX_ZOOM } from './mapBounds.ts';
 import { showToast } from './toast.ts';
+import { parseLatLon, checkLatLon, fieldError } from './coords.ts';
 import { watchFilteredPosition } from './geoWatch.ts';
 
 // Vite reescribe las rutas de assets al bundlear — el _getIconUrl por
@@ -63,6 +64,7 @@ btnGeo.addEventListener('click', () => {
     (pos) => {
       latInput.value = String(pos.coords.latitude);
       lonInput.value = String(pos.coords.longitude);
+      validateCoordFields();
     },
     (err) => {
       if (err.code === err.PERMISSION_DENIED) {
@@ -82,16 +84,37 @@ lonInput.addEventListener('input', stopLiveLocation);
 
 // pegar "lat,lon" en el campo de latitud separa ambos valores en sus
 // respectivos campos, en vez de dejar el texto crudo en un input numérico.
-const LAT_LON_PASTE = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/;
-latInput.addEventListener('paste', (e) => {
+// Validación en vivo de cada campo (también tras pegar o tipear): marca el campo
+// inválido con un mensaje claro en lugar de dejar pasar p.ej. lon 732842049.
+function validateCoordFields() {
+  latInput.setCustomValidity(fieldError('lat', latInput.value));
+  lonInput.setCustomValidity(fieldError('lon', lonInput.value));
+}
+latInput.addEventListener('input', validateCoordFields);
+lonInput.addEventListener('input', validateCoordFields);
+
+// Pegar en lat O lon: un par "lat,lon" se separa en ambos campos y se valida entera
+// (formatos con coma decimal, paréntesis, °, lat/lon invertidos, fuera de Colombia);
+// un valor suelto se deja pegar y lo valida validateCoordFields.
+function onCoordPaste(e: ClipboardEvent) {
   const text = e.clipboardData?.getData('text')?.trim();
   if (!text) return;
-  const match = text.match(LAT_LON_PASTE);
-  if (!match) return;
+  const r = parseLatLon(text);
+  if (!r.ok) {
+    if (/[,;\s]/.test(text) && /\d.*[,;\s].*\d/.test(text)) { // parece un par, pero malo: no lo pegues
+      e.preventDefault();
+      showToast(r.error, 'error');
+    }
+    return;
+  }
   e.preventDefault();
-  latInput.value = match[1];
-  lonInput.value = match[2];
-});
+  latInput.value = String(r.lat);
+  lonInput.value = String(r.lon);
+  validateCoordFields();
+  stopLiveLocation();
+}
+latInput.addEventListener('paste', onCoordPaste);
+lonInput.addEventListener('paste', onCoordPaste);
 
 // ============ mini-mapa "clic en el mapa" (carga perezosa) ============
 let pickerMap: L.Map | null = null;
@@ -113,6 +136,7 @@ function ensurePickerMap() {
     const { lat, lng } = e.latlng;
     latInput.value = String(lat);
     lonInput.value = String(lng);
+    validateCoordFields();
     if (pickerMarker) {
       pickerMarker.setLatLng(e.latlng);
     } else {
@@ -158,10 +182,15 @@ document.getElementById('report-form')!.addEventListener('submit', async (e) => 
   if (displayName) payload.reporter_display_name = displayName;
 
   if (method === 'pluscode') {
-    payload.plus_code = (document.getElementById('plus_code') as HTMLInputElement).value;
+    payload.plus_code = (document.getElementById('plus_code') as HTMLInputElement).value.trim().toUpperCase();
   } else {
-    payload.lat = parseFloat(latInput.value);
-    payload.lon = parseFloat(lonInput.value);
+    const c = checkLatLon(parseFloat(latInput.value), parseFloat(lonInput.value));
+    if (!c.ok) {
+      showToast(c.error, 'error');
+      return;
+    }
+    payload.lat = c.lat;
+    payload.lon = c.lon;
   }
 
   submitBtn.disabled = true;
@@ -171,6 +200,7 @@ document.getElementById('report-form')!.addEventListener('submit', async (e) => 
     await createReport(payload);
     showToast('Reporte enviado. Pendiente de aprobación.', 'success');
     (document.getElementById('report-form') as HTMLFormElement).reset();
+    validateCoordFields();
     syncFieldVisibility();
     stopLiveLocation();
     updateMessageCount();
