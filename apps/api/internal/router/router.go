@@ -81,6 +81,7 @@ func New(db *sql.DB, cfg config.Config) *gin.Engine {
 				admin.DELETE("/cells/:h3_index/score", adminH.RevertCellScore)
 				admin.GET("/users", userAdminH.List)
 				admin.PATCH("/users/:id/role", userAdminH.SetRole)
+				admin.POST("/users/:id/password", userAdminH.ResetPassword)
 				admin.POST("/invite-codes", inviteH.Generate)
 				admin.GET("/invite-codes", inviteH.List)
 				admin.POST("/simulations/radial", middleware.RateLimit(middleware.PerHour(cfg.SimulationsRateLimitPerHour), cfg.SimulationsRateLimitBurst), simH.Radial)

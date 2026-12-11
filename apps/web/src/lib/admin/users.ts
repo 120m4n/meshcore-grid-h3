@@ -1,4 +1,4 @@
-import { listUsers, setUserRole } from '../api.ts';
+import { listUsers, resetUserPassword, setUserRole } from '../api.ts';
 import { formatDateTimeBogota } from '../datetime.ts';
 import { showToast } from '../toast.ts';
 
@@ -35,7 +35,24 @@ export function initUsers() {
               showToast(err.message || 'No se pudo cambiar el rol.', 'error');
             }
           });
-          td.append(b);
+          const r = document.createElement('button');
+          r.className = 'btn-secondary btn-sm';
+          r.textContent = 'Resetear contraseña';
+          r.addEventListener('click', async () => {
+            if (!window.confirm(`¿Generar una contraseña nueva para ${u.email}? La anterior deja de funcionar.`)) return;
+            try {
+              const { password } = await resetUserPassword(u.id);
+              const out = document.createElement('div');
+              out.append('Nueva contraseña (solo se muestra ahora): ');
+              const code = document.createElement('code');
+              code.textContent = password; code.style.userSelect = 'all';
+              out.append(code);
+              r.replaceWith(out);
+            } catch (err: any) {
+              showToast(err.message || 'No se pudo resetear la contraseña.', 'error');
+            }
+          });
+          td.append(b, ' ', r);
         }
         tr.append(td); tbody.append(tr);
       }

@@ -1,10 +1,14 @@
 package handlers
 
 import (
+	"crypto/rand"
 	"database/sql"
+	"math/big"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+
+	"meshcore-map/api/internal/auth"
 )
 
 type UserAdminHandler struct {
@@ -93,4 +97,51 @@ func (h *UserAdminHandler) SetRole(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"id": id, "role": in.Role, "changed": true})
+}
+
+// Sin caracteres ambiguos (0/O, 1/l/I) para que se pueda dictar o copiar sin errores.
+const tempPwdAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+func newTempPassword() (string, error) {
+	b := make([]byte, 12)
+	for i := range b {
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(tempPwdAlphabet))))
+		if err != nil {
+			return "", err
+		}
+		b[i] = tempPwdAlphabet[n.Int64()]
+	}
+	return string(b), nil
+}
+
+// ResetPassword: POST /admin/users/:id/password — genera una contraseña temporal y la devuelve UNA vez.
+// El admin se la entrega al usuario. No sirve para uno mismo (no hay flujo de cambio propio todavía:
+// otro admin puede resetearla). Las sesiones ya abiertas siguen valiendo hasta que expire su JWT.
+func (h *UserAdminHandler) ResetPassword(c *gin.Context) {
+	id := c.Param("id")
+	me, _ := c.Get("user_id")
+	if id == me {
+		respondError(c, http.StatusForbidden, "no puedes resetear tu propia contraseña; pídeselo a otro admin")
+		return
+	}
+	pwd, err := newTempPassword()
+	if err != nil {
+		respondError(c, http.StatusInternalServerError, "no se pudo generar la contraseña")
+		return
+	}
+	hash, err := auth.HashPassword(pwd)
+	if err != nil {
+		respondError(c, http.StatusInternalServerError, "no se pudo generar la contraseña")
+		return
+	}
+	res, err := h.DB.Exec(`UPDATE users SET password_hash = ? WHERE id = ?`, hash, id)
+	if err != nil {
+		respondSaveError(c, err, "no se pudo cambiar la contraseña")
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		respondError(c, http.StatusNotFound, "usuario no encontrado")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"id": id, "password": pwd})
 }

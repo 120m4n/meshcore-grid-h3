@@ -253,3 +253,5 @@ export interface AdminUser {
 export const listUsers = (): Promise<AdminUser[]> => apiFetch('/api/v1/admin/users');
 export const setUserRole = (id: string, role: 'user' | 'admin') =>
   apiFetch(`/api/v1/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) });
+export const resetUserPassword = (id: string): Promise<{ password: string }> =>
+  apiFetch(`/api/v1/admin/users/${id}/password`, { method: 'POST' });

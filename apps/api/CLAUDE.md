@@ -129,6 +129,10 @@ aditiva). El rol viaja en el JWT: el afectado debe volver a iniciar sesión (un 
 conserva el acceso hasta que su token expire). UI: sección «Usuarios» de `/admin`
 (`lib/admin/users.ts`).
 
+`POST /admin/users/:id/password` genera una contraseña temporal de 12 caracteres, la guarda
+con bcrypt y la devuelve una sola vez en la respuesta (no se registra en ningún lado). No se
+puede resetear la propia. Las sesiones abiertas del afectado siguen vigentes hasta que expire su JWT.
+
 ### Migraciones
 
 `internal/db/migrations/*.sql` se embeben con `//go:embed` y se aplican
