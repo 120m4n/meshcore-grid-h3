@@ -245,3 +245,11 @@ export const adminListImports = (): Promise<ImportBatch[]> => apiFetch('/api/v1/
 export const adminImportCells = (id: string): Promise<ImportCell[]> => apiFetch(`/api/v1/admin/imports/${id}/cells`);
 export const reviewImport = (id: string, status: 'approved' | 'rejected' | 'revoked', note: string) =>
   apiFetch(`/api/v1/admin/imports/${id}`, { method: 'PATCH', body: JSON.stringify({ status, note }) });
+
+export interface AdminUser {
+  id: string; email: string; display_name: string; role: 'user' | 'admin';
+  created_at: string; reports: number; mine: boolean;
+}
+export const listUsers = (): Promise<AdminUser[]> => apiFetch('/api/v1/admin/users');
+export const setUserRole = (id: string, role: 'user' | 'admin') =>
+  apiFetch(`/api/v1/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) });

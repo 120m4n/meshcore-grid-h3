@@ -2,6 +2,7 @@ import { initReports } from './admin/reports.ts';
 import { initCells } from './admin/cells.ts';
 import { initInviteCodes } from './admin/inviteCodes.ts';
 import { initImports } from './admin/imports.ts';
+import { initUsers } from './admin/users.ts';
 
 const token = localStorage.getItem('token');
 const role = localStorage.getItem('role');
@@ -13,3 +14,4 @@ initReports();
 initCells();
 initInviteCodes();
 initImports();
+initUsers();
