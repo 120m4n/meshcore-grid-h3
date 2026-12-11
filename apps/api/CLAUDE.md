@@ -120,6 +120,15 @@ finito, lat -5..14, lon -82..-66; igual a `COLOMBIA_BOUNDS` del frontend). Red d
 seguridad en la base: migración `0008` (triggers `BEFORE INSERT` en `reports` e
 `import_rows`, ±90/±180) para scripts o SQL directo que se saltan la API.
 
+### Tokens de servicio (sistemas externos)
+
+`POST/GET /admin/service-tokens` y `DELETE /admin/service-tokens/:id` (migración `0010`,
+tabla `service_tokens`). Token `mcs_…` de larga duración que solo se guarda como SHA-256; se
+muestra una vez al crearlo. Cada token tiene su usuario bot (`bot-xxxx@service.invalid`, sin
+contraseña utilizable). `middleware.RequireUserOrService` lo acepta **solo** en `POST /reports`
+(rol fijo `user`, no llega a `/admin` ni `/me`); revocar surte efecto al instante. Los reportes
+siguen `pending`. Guía para integradores: `docs/INTEGRACION_REPORTES_AUTOMATICOS.md`.
+
 ### Gestión de usuarios (admin)
 
 `GET /admin/users` (sin `password_hash`; `mine` marca al propio admin) y
