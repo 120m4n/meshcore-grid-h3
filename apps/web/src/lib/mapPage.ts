@@ -80,6 +80,7 @@ if (isAdmin) {
 // Panel de simulación LOS 360° — solo admin (ver también
 // middleware.RequireAdmin en POST /admin/simulations/radial): el panel
 // arranca hidden en index.astro y acá se revela únicamente si isAdmin.
+// Solo escritorio: en móvil/tablet lo oculta global.css (@media max-width 900px / pointer: coarse).
 if (isAdmin) {
   document.getElementById('radar-panel')!.hidden = false;
 }

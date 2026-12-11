@@ -161,3 +161,9 @@ que `lib/map/cellPoi.ts` agrega un **punto (POI) por celda**, en cluster, visibl
 hasta zoom 12 (el mapa principal lo usa igual para `cell_agg`); clic = acercar. Chequeo: `node --experimental-strip-types
 src/lib/info/aggregateCheck.mjs`. `aggregate.ts` y el parser Go
 (`import_handler.go`) implementan el mismo contrato: cambiar uno exige el otro.
+
+### Simulación LOS 360°: solo admin y solo escritorio
+
+El panel `#radar-panel` (index.astro) lo revela `mapPage.ts` solo si `role === 'admin'`, y
+`global.css` lo oculta con `@media (max-width: 900px), (pointer: coarse)`: en móvil/tablet
+ocupaba media pantalla y confundía. Es CSS, no JS, así que también aplica al redimensionar.
