@@ -1,5 +1,6 @@
 import L from 'leaflet';
-import { cellToBoundary } from 'h3-js';
+import { cellToBoundary, cellToLatLng } from 'h3-js';
+import { createCellPoiLayer } from '../map/cellPoi.ts';
 import type { InfoCell } from './aggregate.ts';
 import type { ImportCell } from '../api.ts';
 import { CENTER, INITIAL_ZOOM, MIN_ZOOM } from '../mapBounds.ts';
@@ -16,10 +17,18 @@ export function createCellMap(el: HTMLElement) {
   const map = L.map(el, { minZoom: MIN_ZOOM }).setView(CENTER, INITIAL_ZOOM);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
   const layer = L.layerGroup().addTo(map);
+  const poi = createCellPoiLayer(map); // a zoom bajo el hexágono no se ve: punto por celda
   return {
     // pending=true: celdas aún no aprobadas por un admin → contorno punteado y relleno tenue.
     draw(cells: InfoCell[], pending = false) {
       layer.clearLayers();
+      poi.set(cells.map((c) => {
+        const [lat, lon] = cellToLatLng(c.h3);
+        return {
+          lat, lon, pending, color: c.clase === 'buena' ? GOOD : UNIQUE,
+          label: `${pending ? 'Pendiente de revisión · ' : ''}${c.registros} registro(s) · ${c.saltos} salto(s)`,
+        };
+      }));
       for (const c of cells) {
         const color = c.clase === 'buena' ? GOOD : UNIQUE;
         L.polygon(cellToBoundary(c.h3) as L.LatLngTuple[], pending

@@ -9,7 +9,7 @@ import type { AggregateResult, InfoCell } from './info/aggregate.ts';
 if (!localStorage.getItem('token')) window.location.href = '/login';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const cellMap = createCellMap($('map'));
+const cellMap = createCellMap($('info-map')) // id propio: global.css fija #map (flex:1, min-height:0) para el mapa principal;
 const worker = new Worker(new URL('./info/csvWorker.ts', import.meta.url), { type: 'module' });
 let pendingFile: File | null = null;
 

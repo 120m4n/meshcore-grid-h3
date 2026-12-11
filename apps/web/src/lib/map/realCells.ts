@@ -1,5 +1,6 @@
 import L from 'leaflet';
-import { cellToBoundary, latLngToCell } from 'h3-js';
+import { cellToBoundary, cellToLatLng, latLngToCell } from 'h3-js';
+import { createCellPoiLayer } from './cellPoi.ts';
 import { getCells, getCellOrigins } from '../api.ts';
 import { colorForScore } from '../colors.ts';
 import { showToast } from '../toast.ts';
@@ -13,6 +14,9 @@ import { isPickingOrigin, pickOriginAt } from './radialSimulation.ts';
 import { isMeasuring, handleMeasureClick } from './measureTools.ts';
 import { handleShiftClick } from './tempPoint.ts';
 
+// Punto por celda para verlas con el mapa alejado (a zoom 6 el hexágono mide <1 px).
+const cellPoi = createCellPoiLayer(map);
+
 const CELLS_LAST_FETCH_KEY = 'meshcore:cells-last-fetch';
 
 function markCellsFetched() {
@@ -25,6 +29,7 @@ function markCellsFetched() {
 
 export async function loadCells(isAdmin: boolean) {
   cellLayer.clearLayers();
+  cellPoi.set([]);
   originsLayer.clearLayers();
   realIndexes.clear();
   cellPolygons.clear();
@@ -32,6 +37,10 @@ export async function loadCells(isAdmin: boolean) {
   try {
     const cells = await getCells();
     let bounds: L.LatLngBounds | null = null;
+    cellPoi.set(cells.map((c) => {
+      const [lat, lon] = cellToLatLng(c.h3_index);
+      return { lat, lon, color: colorForScore(c.score_pct), label: `${c.score_pct.toFixed(0)}% · ${c.report_count} reporte(s)${c.import_records ? ` · ${c.import_records} por saltos` : ''}` };
+    }));
     for (const cell of cells) {
       realIndexes.add(cell.h3_index);
       const boundary = cellToBoundary(cell.h3_index); // [[lat,lon], ...]

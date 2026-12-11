@@ -156,6 +156,8 @@ envíos» pendientes, `GET /imports/mine/cells`) se dibuja con **contorno puntea
 `cell_agg` y se ven en el mapa principal, cuyo popup añade «Por saltos (CSV)».
 La revisión (aprobar/rechazar/revocar con nota) está en `/admin`
 (`lib/admin/imports.ts`). `lib/info/cellMap.ts` es el mapa compartido; sin
-`maxBounds` a propósito. Chequeo: `node --experimental-strip-types
+`maxBounds` a propósito. Una celda H3 res. 8 (~460 m) no se ve a zoom 6, así
+que `lib/map/cellPoi.ts` agrega un **punto (POI) por celda**, en cluster, visible
+hasta zoom 12 (el mapa principal lo usa igual para `cell_agg`); clic = acercar. Chequeo: `node --experimental-strip-types
 src/lib/info/aggregateCheck.mjs`. `aggregate.ts` y el parser Go
 (`import_handler.go`) implementan el mismo contrato: cambiar uno exige el otro.
