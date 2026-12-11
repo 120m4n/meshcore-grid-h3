@@ -42,14 +42,12 @@ function snapToMeasureTarget(p: L.LatLng): L.LatLng | null {
 }
 
 // Repetidora visible más cercana al punto (dentro de SNAP_PX), o null.
-// Las agrupadas en un cluster no cuentan: no se ven, no se imantan.
 export function snapToRepeater(p: L.LatLng): L.LatLng | null {
   if (!map.hasLayer(repeatersLayer)) return null;
   const pp = map.latLngToContainerPoint(p);
   let best: L.LatLng | null = null;
   let bestD = SNAP_PX;
   for (const m of repeatersLayer.getLayers() as L.Marker[]) {
-    if (repeatersLayer.getVisibleParent(m) !== m) continue;
     const ll = m.getLatLng();
     const d = pp.distanceTo(map.latLngToContainerPoint(ll));
     if (d <= bestD) { bestD = d; best = ll; }
