@@ -289,6 +289,13 @@ textarea:focus-visible {
    para cualquier visitante, incluso sin sesión. */
 .radar-panel[hidden] { display: none; }
 
+/* La simulación LOS 360° es una herramienta de escritorio: en móvil/tablet el
+   panel ocupa media pantalla y confunde al admin. Se oculta por CSS (no por
+   JS) para que también aplique al girar/redimensionar. */
+@media (max-width: 900px), (pointer: coarse) {
+  .radar-panel { display: none; }
+}
+
 /* Modo compacto: paddings/gaps/inputs más chicos para que el panel
    completo (título + elegir origen + 6 campos + acciones + progreso)
    entre sin scroll en el alto de viewport real de una MacBook Air/Pro
