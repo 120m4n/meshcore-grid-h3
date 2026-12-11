@@ -42,6 +42,7 @@ func New(db *sql.DB, cfg config.Config) *gin.Engine {
 	cellH := &handlers.CellHandler{DB: db}
 	adminH := &handlers.AdminHandler{DB: db}
 	userAdminH := &handlers.UserAdminHandler{DB: db}
+	serviceTokenH := &handlers.ServiceTokenHandler{DB: db}
 	inviteH := &handlers.InviteHandler{DB: db}
 	importH := &handlers.ImportHandler{DB: db, Cfg: cfg}
 	simH := &handlers.SimulationHandler{
@@ -58,11 +59,13 @@ func New(db *sql.DB, cfg config.Config) *gin.Engine {
 		v1.GET("/cells", cellH.List)
 		v1.GET("/cells/:h3_index/origins", cellH.Origins)
 
+		// Único endpoint que acepta también tokens de servicio (sistemas externos).
+		v1.POST("/reports", middleware.RequireUserOrService(cfg.JWTSecret, db), reportH.Create)
+
 		authed := v1.Group("")
 		authed.Use(middleware.RequireAuth(cfg.JWTSecret))
 		{
 			authed.GET("/me", authH.Me)
-			authed.POST("/reports", reportH.Create)
 			authed.POST("/imports", importH.Create)
 			authed.GET("/imports/mine", importH.Mine)
 			authed.GET("/imports/mine/cells", importH.MineCells)
@@ -82,6 +85,9 @@ func New(db *sql.DB, cfg config.Config) *gin.Engine {
 				admin.GET("/users", userAdminH.List)
 				admin.PATCH("/users/:id/role", userAdminH.SetRole)
 				admin.POST("/users/:id/password", userAdminH.ResetPassword)
+				admin.GET("/service-tokens", serviceTokenH.List)
+				admin.POST("/service-tokens", serviceTokenH.Create)
+				admin.DELETE("/service-tokens/:id", serviceTokenH.Revoke)
 				admin.POST("/invite-codes", inviteH.Generate)
 				admin.GET("/invite-codes", inviteH.List)
 				admin.POST("/simulations/radial", middleware.RateLimit(middleware.PerHour(cfg.SimulationsRateLimitPerHour), cfg.SimulationsRateLimitBurst), simH.Radial)

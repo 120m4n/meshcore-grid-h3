@@ -255,3 +255,13 @@ export const setUserRole = (id: string, role: 'user' | 'admin') =>
   apiFetch(`/api/v1/admin/users/${id}/role`, { method: 'PATCH', body: JSON.stringify({ role }) });
 export const resetUserPassword = (id: string): Promise<{ password: string }> =>
   apiFetch(`/api/v1/admin/users/${id}/password`, { method: 'POST' });
+
+export interface ServiceToken {
+  id: string; name: string; user_email: string; created_at: string;
+  last_used_at: string | null; revoked_at: string | null; reports: number;
+}
+export const listServiceTokens = (): Promise<ServiceToken[]> => apiFetch('/api/v1/admin/service-tokens');
+export const createServiceToken = (name: string): Promise<{ id: string; name: string; token: string }> =>
+  apiFetch('/api/v1/admin/service-tokens', { method: 'POST', body: JSON.stringify({ name }) });
+export const revokeServiceToken = (id: string) =>
+  apiFetch(`/api/v1/admin/service-tokens/${id}`, { method: 'DELETE' });

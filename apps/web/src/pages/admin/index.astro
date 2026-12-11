@@ -85,6 +85,21 @@ import '../../styles/global.css';
     </div>
     <p id="users-status" class="hint"></p>
 
+    <h2 class="section-title">Tokens de servicio</h2>
+    <p class="hint">Credencial de larga duración para que un sistema externo envíe reportes automáticamente. Solo puede enviar reportes (quedan pendientes de revisión); no accede a nada más.</p>
+    <input id="service-token-name" type="text" maxlength="60" placeholder="Nombre (p. ej. detector malla)" />
+    <button id="btn-create-service-token" class="btn-secondary">Crear token</button>
+    <div id="service-token-created"></div>
+    <div class="table-scroll">
+      <table id="service-tokens-table">
+        <thead>
+          <tr><th>Nombre</th><th>Usuario bot</th><th>Creado</th><th>Último uso</th><th>Reportes</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p id="service-tokens-status" class="hint"></p>
+
     <h2 class="section-title">Códigos de invitación</h2>
     <button id="btn-generate-invite" class="btn-secondary">Generar código</button>
     <div class="table-scroll">
