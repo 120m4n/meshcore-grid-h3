@@ -5,7 +5,7 @@ import { getCells, getCellOrigins } from '../api.ts';
 import { colorForScore } from '../colors.ts';
 import { showToast } from '../toast.ts';
 import { formatDateTimeBogota } from '../datetime.ts';
-import { H3_RESOLUTION } from '../mapBounds.ts';
+import { H3_RESOLUTION, inColombia } from '../mapBounds.ts';
 import { map, cellLayer, originsLayer } from './setup.ts';
 import { realIndexes, cellPolygons, isTestModeEnabled } from './state.ts';
 import { getLastKnownPosition } from './geolocation.ts';
@@ -107,7 +107,10 @@ export async function loadCells(isAdmin: boolean) {
         copyReportMessage(pos.coords.latitude, pos.coords.longitude);
       });
 
-      bounds = bounds ? bounds.extend(polygon.getBounds()) : polygon.getBounds();
+      const [cLat, cLon] = cellToLatLng(cell.h3_index);
+      if (inColombia(cLat, cLon)) { // una celda con coords corruptas no debe mover el encuadre
+        bounds = bounds ? bounds.extend(polygon.getBounds()) : polygon.getBounds();
+      }
     }
     // sin celdas reales no hay extent que calcular — se deja la vista
     // actual tal cual, en vez de saltar al CENTER por defecto.

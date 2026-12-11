@@ -13,4 +13,11 @@ export const COLOMBIA_BOUNDS: [[number, number], [number, number]] = [
   [-5, -82], // suroeste
   [14, -66], // noreste
 ];
+// ¿Cae (lat, lon) dentro del rectángulo de Colombia? Se usa para que una celda con
+// coordenadas corruptas (p.ej. lon 732842049 → H3 la envuelve a 129°) no arrastre
+// el fitBounds hasta otro océano; esas celdas se siguen dibujando, solo no encuadran.
+export function inColombia(lat: number, lon: number): boolean {
+  const [[minLat, minLon], [maxLat, maxLon]] = COLOMBIA_BOUNDS;
+  return lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon;
+}
 export const H3_RESOLUTION = 8; // debe igualar H3_RESOLUTION del backend

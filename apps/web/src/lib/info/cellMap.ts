@@ -3,7 +3,7 @@ import { cellToBoundary, cellToLatLng } from 'h3-js';
 import { createCellPoiLayer } from '../map/cellPoi.ts';
 import type { InfoCell } from './aggregate.ts';
 import type { ImportCell } from '../api.ts';
-import { CENTER, INITIAL_ZOOM, MIN_ZOOM } from '../mapBounds.ts';
+import { CENTER, INITIAL_ZOOM, MIN_ZOOM, inColombia } from '../mapBounds.ts';
 
 const GOOD = '#34d7c0', UNIQUE = '#f0b429';
 
@@ -36,7 +36,10 @@ export function createCellMap(el: HTMLElement) {
           : { color, weight: 1, fillOpacity: 0.45 },
         ).bindTooltip(`${pending ? 'Pendiente de revisión · ' : ''}${c.registros} registro(s) · ${c.saltos} salto(s)`).addTo(layer);
       }
-      if (cells.length) map.fitBounds(L.featureGroup(layer.getLayers()).getBounds(), { padding: [30, 30] });
+      // Encuadra solo las celdas dentro de Colombia (las demás se dibujan pero no mueven la vista).
+      const fit = L.featureGroup(cells.filter((c) => { const [la, lo] = cellToLatLng(c.h3); return inColombia(la, lo); })
+        .map((c) => L.polygon(cellToBoundary(c.h3) as L.LatLngTuple[])));
+      if (fit.getLayers().length) map.fitBounds(fit.getBounds(), { padding: [30, 30] });
     },
   };
 }
