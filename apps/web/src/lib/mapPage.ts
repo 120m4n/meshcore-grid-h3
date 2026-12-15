@@ -4,6 +4,7 @@ import { initTempPoints } from './map/tempPoint.ts';
 import { toggleUserLocation, onUserLocationState } from './map/geolocation.ts';
 import { initTestMode, toggleTestMode } from './map/testCells.ts';
 import { initCoordSearch } from './map/coordSearch.ts';
+import { initZoneTool } from './map/zoneTool.ts';
 import { isTestModeEnabled } from './map/state.ts';
 import { showToast } from './toast.ts';
 import {
@@ -27,6 +28,7 @@ const token = localStorage.getItem('token');
 const isAdmin = localStorage.getItem('role') === 'admin';
 
 initTestMode(isAdmin);
+initZoneTool();
 initCoordSearch();
 
 document.addEventListener('mc-tool-toggle', (e: Event) => {

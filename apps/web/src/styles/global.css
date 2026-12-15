@@ -420,6 +420,19 @@ textarea:focus-visible {
   display: flex;
   gap: 0.4rem;
 }
+.coord-panel select {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 0.3rem 0.4rem;
+  font-size: 0.75rem;
+}
+#zone-controls { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem; }
+#zone-controls[hidden] { display: none; }
+#zone-readout { flex: 1; align-self: center; color: var(--text); word-break: break-all; }
 .coord-panel-row input {
   flex: 1;
   min-width: 0;
