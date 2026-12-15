@@ -34,7 +34,7 @@ function render(): void {
   const b = current.bounds;
   L.rectangle([[b.south, b.west], [b.north, b.east]], {
     pane: 'zone', color: '#f5a524', weight: 2, fillColor: '#f5a524', fillOpacity: 0.12, interactive: false,
-  }).addTo(layer);
+  }).bindTooltip(current.code, { permanent: true, direction: 'center', className: 'zone-label' }).addTo(layer);
   out.textContent = `${ZONE_LABEL[current.type]}: ${current.code}`;
 }
 
