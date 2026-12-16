@@ -5,6 +5,7 @@ import { toggleUserLocation, onUserLocationState } from './map/geolocation.ts';
 import { initTestMode, toggleTestMode } from './map/testCells.ts';
 import { initCoordSearch } from './map/coordSearch.ts';
 import { initZoneTool } from './map/zoneTool.ts';
+import { initTraceTool } from './map/traceTool.ts';
 import { isTestModeEnabled } from './map/state.ts';
 import { showToast } from './toast.ts';
 import {
@@ -29,6 +30,7 @@ const isAdmin = localStorage.getItem('role') === 'admin';
 
 initTestMode(isAdmin);
 initZoneTool();
+initTraceTool();
 initCoordSearch();
 
 document.addEventListener('mc-tool-toggle', (e: Event) => {

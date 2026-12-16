@@ -457,6 +457,108 @@ textarea:focus-visible {
   font-size: 0.75rem;
 }
 
+
+/* Herramienta «Trace»: panel a la derecha (hoja inferior en móvil). Los nombres de
+   repetidoras son texto de terceros: se muestran con textContent y se cortan, no se desbordan. */
+.trace-panel {
+  position: absolute;
+  z-index: 520;
+  right: 0.9rem;
+  top: 3.4rem;
+  width: 310px;
+  max-height: calc(100% - 4.4rem);
+  overflow-y: auto;
+  background: rgba(16, 29, 46, 0.96);
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  padding: 0.7rem 0.8rem;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.trace-panel[hidden] { display: none; }
+body.trace-open .radar-panel { display: none; }
+.trace-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.trace-meta--old { color: #f1c40f; }
+.trace-panel input[type='text'] {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 0.4rem 0.5rem;
+  font-size: 0.8rem;
+  min-height: 2.2rem;
+}
+.trace-hint { color: var(--text-dim); line-height: 1.4; margin: 0; }
+.trace-hint:empty { display: none; }
+.trace-suggest, .trace-path { list-style: none; margin: 0; padding: 0; }
+.trace-suggest:empty { display: none; }
+.trace-path { counter-reset: salto; display: flex; flex-direction: column; gap: 0.15rem; }
+.trace-path li { counter-increment: salto; overflow-wrap: anywhere; color: var(--text); }
+.trace-path li::before { content: counter(salto) '. '; color: var(--text-dim); }
+.trace-chain { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.trace-chain:empty { display: none; }
+.trace-chip {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-bright);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  color: var(--text);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trace-chip em { color: var(--text-dim); }
+.trace-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.trace-check { display: flex; flex-direction: row; align-items: center; gap: 0.35rem; margin-left: auto; cursor: pointer; font-size: 0.72rem; font-weight: 400; color: var(--text); }
+.trace-check input { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; padding: 0; }
+.trace-options { display: flex; flex-direction: column; gap: 0.35rem; max-height: 14rem; overflow-y: auto; }
+.trace-sub { text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); }
+.trace-opt {
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  text-align: left;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 0.5rem 0.6rem;
+  min-height: 44px;
+  cursor: pointer;
+  font: inherit;
+}
+.trace-opt:hover, .trace-opt:focus-visible { border-color: var(--accent); }
+.trace-opt-name { overflow-wrap: anywhere; margin-top: 0.2rem; }
+.trace-opt-meta { color: var(--text-dim); margin-top: 0.15rem; }
+.trace-badge { display: inline-block; border-radius: 4px; padding: 0.05rem 0.4rem; font-weight: 700; color: #06211d; }
+.trace-badge--A { background: #34d7c0; }
+.trace-badge--B { background: #b388ff; }
+.trace-badge--C { background: #8ea3b8; }
+.trace-result { display: flex; flex-direction: column; gap: 0.4rem; border-top: 1px solid var(--border-bright); padding-top: 0.5rem; }
+.trace-result:empty { display: none; }
+.trace-code {
+  display: block;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+  padding: 0.4rem 0.5rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.trace-chip-pin { color: #06211d; font: 700 11px var(--font-display); text-align: center; line-height: 18px; pointer-events: none; }
+@media (max-width: 900px), (pointer: coarse) {
+  .trace-panel {
+    right: 0; left: 0; top: auto; bottom: 0; width: auto;
+    max-height: 55%;
+    border-radius: 12px 12px 0 0;
+  }
+}
+
 /* HUD de marca flotante sobre el mapa — siempre visible, no interactivo */
 .brand-overlay {
   position: absolute;

@@ -152,6 +152,20 @@ geohash; si un texto vale como geohash y Maidenhead gana el que cae en Colombia.
 Con el switch apagado el buscador solo vuela al punto. Chequeo: `node
 --experimental-strip-types src/lib/map/gridSystemsCheck.mjs`.
 
+### Herramienta «Trace» (`map/traceTool.ts`, `lib/trace/redData.ts`)
+
+Arma un trace de varios tramos para pegar en MeshCore One (hashes de 4 hex separados
+por coma, ida y vuelta). Lee `/data/red.json` (contrato v1: `meshcore_telegram/docs/RED_JSON.md`;
+prod: `infra/web-data/red.json`, dev: `apps/web/public/data/`; no se commitea, está en
+`.gitignore`). El frontend **solo lee**: `redData.ts` (puro) valida, resuelve hashes por prefijo
+de `clave`, ordena opciones (nivel A<B<C, menos saltos, mayor SNR mín.) y une tramos: uno solo
+usa el `trace` del archivo; varios se componen (saltos unidos sin repetir la unión + vuelta),
+nivel = el peor, con algún tramo C no hay trace. Cada clic en una repetidora (o búsqueda por
+nombre/hash) añade un tramo; Deshacer/Limpiar. Los nombres son texto no confiable
+(`textContent`, tooltips con elemento). Es una fuente **aparte** de la capa «Repetidoras»
+(`MeshAzimuth-repetidores.json`, otras posiciones): mientras Trace está abierto esa capa se oculta.
+Chequeo con copia fija del ejemplo: `node --experimental-strip-types src/lib/trace/redCheck.mjs`.
+
 ### Capa de repetidoras (`map/repeaters.ts`)
 
 Lee `/data/MeshAzimuth-repetidores.json` (array de `{name, hashPrefix,
