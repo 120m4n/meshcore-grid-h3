@@ -140,6 +140,18 @@ aplican; ahí se revierten reglas globales (`label` en columna, `input` de
 44px, `table`/`td` con borde).
 
 
+### Herramienta «Zona» (`map/zoneTool.ts`, `map/gridSystems.ts`)
+
+Solo para nombrar zonas (luego, repetidoras); no toca reportes ni celdas H3 y
+no persiste nada. Switch «Zona» en la topbar: al encenderlo pide la ubicación
+(reusa el punto 📍/Kalman vía `onUserLocationUpdate`) y dibuja la huella
+(`L.rectangle`, panel `zone`, no interactivo) de la celda Plus Code 8 díg /
+Geohash 6 / Maidenhead 8 según el selector; solo redibuja al cambiar de celda.
+El buscador (`coordSearch.ts`) acepta lat,lon, Plus Code (`+`), Maidenhead y
+geohash; si un texto vale como geohash y Maidenhead gana el que cae en Colombia.
+Con el switch apagado el buscador solo vuela al punto. Chequeo: `node
+--experimental-strip-types src/lib/map/gridSystemsCheck.mjs`.
+
 ### Capa de repetidoras (`map/repeaters.ts`)
 
 Lee `/data/MeshAzimuth-repetidores.json` (array de `{name, hashPrefix,

@@ -78,6 +78,12 @@ export function onUserLocationState(cb: (on: boolean) => void): void {
   stateCb = cb;
 }
 
+// Suscriptor de cada fix suavizado (lo usa la herramienta «Zona»).
+let updateCb: ((p: L.LatLng) => void) | null = null;
+export function onUserLocationUpdate(cb: (p: L.LatLng) => void): void {
+  updateCb = cb;
+}
+
 export function stopUserLocationDisplay(): void {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
@@ -99,6 +105,7 @@ export function startUserLocationDisplay(centerOnFirstFix = true): void {
       const { latitude, longitude, accuracy } = pos.coords;
       const e = kalman.update(latitude, longitude, accuracy, pos.timestamp);
       smoothed = L.latLng(e.lat, e.lon);
+      updateCb?.(smoothed);
       renderUserLocation({ coords: { latitude: e.lat, longitude: e.lon, accuracy: e.accuracy } } as GeolocationPosition);
       if (first) {
         first = false;
