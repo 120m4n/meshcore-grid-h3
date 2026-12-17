@@ -539,6 +539,8 @@ body.trace-open .radar-panel { display: none; }
 .trace-badge--A { background: #34d7c0; }
 .trace-badge--B { background: #b388ff; }
 .trace-badge--C { background: #8ea3b8; }
+.trace-badge--S { background: #ff8a65; }
+.trace-warn { border-left: 3px solid #ff8a65; padding-left: 0.5rem; color: var(--text); line-height: 1.4; overflow-wrap: anywhere; }
 .trace-result { display: flex; flex-direction: column; gap: 0.4rem; border-top: 1px solid var(--border-bright); padding-top: 0.5rem; }
 .trace-result:empty { display: none; }
 .trace-code {

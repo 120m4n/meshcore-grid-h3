@@ -24,9 +24,15 @@ r = leg("08bb", "22d4");
 assert.deepEqual([r.nivel, r.saltos.length - 1], ["A", 3]);
 r = leg("08bb", "524e");
 assert.deepEqual([r.nivel, r.saltos.length - 1], ["B", 4]);
+// red.json solo SUGIERE: un tramo C o sin datos igual genera trace (con aviso en la UI)
 r = leg("08bb", "5134");
-assert.deepEqual([r.nivel, r.trace], ["C", null]);
-assert.equal(leg("08bb", "0a06").ok, false); // sin ruta conocida
+assert.equal(r.nivel, "C");
+assert.equal(r.trace, r.saltos.concat(r.saltos.slice(0, -1).reverse()).join(","));
+r = leg("08bb", "0a06"); // sin ruta conocida → tramo directo «sin datos»
+assert.deepEqual([r.ok, r.nivel, r.saltos.join(","), r.trace], [true, "S", "08bb,0a06", "08bb,0a06,08bb"]);
+assert.equal(r.tramos[0].snrMin, null);
+r = composeChain(red, ["bb4a", "abcd"]); // hash que ni siquiera está en red.json
+assert.deepEqual([r.ok, r.nivel, r.trace], [true, "S", "bb4a,abcd,bb4a"]);
 assert.equal(red.reps.get("08bb").lat, null); // sin posición
 
 // Para TODA ruta A/B de un tramo, la composición propia (ida + vuelta) iguala el trace del archivo
@@ -50,9 +56,20 @@ assert.equal(r.nivel, "A");
 // peor nivel de la cadena; con un tramo C no hay trace
 r = composeChain(red, ["08bb", "524e", "08bb"]);
 assert.ok(r.ok);
-r = composeChain(red, ["08bb", "5134"]);
-assert.equal(r.trace, null);
-assert.equal(composeChain(red, ["08bb", "0a06"]).ok, false);
+r = composeChain(red, ["08bb", "524e", "5134"]); // B + C → el peor nivel (C); trace igual
+assert.equal(r.nivel, "C");
+assert.ok(r.trace.length > 0);
+r = composeChain(red, ["bb4a", "9a8a", "08bb", "0a06"]); // tramo sin datos al final
+assert.deepEqual([r.nivel, r.tramos.map((t) => t.nivel).join("")], ["S", "AAS"]);
+assert.equal(composeChain(red, ["bb4a", "bb4a"]).ok, false); // dos iguales seguidas
+// Anillo: la vuelta ya está incluida → por defecto no se añade espejo; se puede forzar
+r = composeChain(red, ["bb4a", "9a8a", "fd5b", "bb4a"]);
+assert.ok(r.anillo);
+assert.equal(r.trace.split(",")[0], r.trace.split(",").slice(-1)[0]);
+const conEspejo = composeChain(red, ["bb4a", "9a8a", "fd5b", "bb4a"], true).trace.split(",").length;
+assert.equal(conEspejo, 2 * r.trace.split(",").length - 1);
+assert.equal(composeChain(red, ["bb4a", "9a8a", "fd5b", "bb4a"], false).trace, r.trace);
+assert.equal(composeChain(red, ["bb4a", "9a8a"]).anillo, false);
 assert.equal(composeChain(red, ["bb4a"]).ok, false); // una sola repetidora: nada que componer
 
 // Resolver lo que escribe el usuario
@@ -94,7 +111,8 @@ bad.rutas["bb4a"]["f536"].saltos = ["bb4a", "zzzz"];
 bad.rutas["bb4a"]["fd5b"].nivel = "Z";
 const pb = parseRed(bad);
 assert.ok(pb.ok && pb.skipped >= 2);
-assert.equal(composeChain(pb.red, ["bb4a", "f536"]).ok, false);
+const dropped = composeChain(pb.red, ["bb4a", "f536"]); // ruta descartada → tramo «sin datos», no rompe
+assert.deepEqual([dropped.ok, dropped.nivel, dropped.saltos.join(",")], [true, "S", "bb4a,f536"]);
 // lat/lon fuera de Colombia → se trata como sin posición
 const far = structuredClone(raw);
 far.repetidoras["bb4a"].lat = 40;

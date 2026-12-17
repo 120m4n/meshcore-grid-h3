@@ -158,10 +158,13 @@ Arma un trace de varios tramos para pegar en MeshCore One (hashes de 4 hex separ
 por coma, ida y vuelta). Lee `/data/red.json` (contrato v1: `meshcore_telegram/docs/RED_JSON.md`;
 prod: `infra/web-data/red.json`, dev: `apps/web/public/data/`; no se commitea, está en
 `.gitignore`). El frontend **solo lee**: `redData.ts` (puro) valida, resuelve hashes por prefijo
-de `clave`, ordena opciones (nivel A<B<C, menos saltos, mayor SNR mín.) y une tramos: uno solo
-usa el `trace` del archivo; varios se componen (saltos unidos sin repetir la unión + vuelta),
-nivel = el peor, con algún tramo C no hay trace. Cada clic en una repetidora (o búsqueda por
-nombre/hash) añade un tramo; Deshacer/Limpiar. Los nombres son texto no confiable
+de `clave`, ordena **sugerencias** (nivel A<B<C, menos saltos, mayor SNR mín.) y une tramos. `red.json`
+solo sugiere: el usuario puede encadenar cualquier repetidora (anillos, tramos sin ruta conocida e incluso un
+hash que no está en el archivo) y nunca se bloquea. Un tramo sin ruta conocida es «S · Sin datos» (salto
+directo, línea naranja punteada); C y S se avisan como «Sin comprobar» pero el trace se genera igual. El trace
+es la ruta unida (sin repetir la unión) + vuelta en espejo; en un anillo (empieza y termina en la misma) la
+vuelta ya está incluida, así que no se añade por defecto (checkbox «Añadir vuelta»). Nivel de la cadena = el
+peor tramo. Cada clic en una repetidora (o búsqueda por nombre/hash) añade un tramo; Deshacer/Limpiar. Los nombres son texto no confiable
 (`textContent`, tooltips con elemento). Es una fuente **aparte** de la capa «Repetidoras»
 (`MeshAzimuth-repetidores.json`, otras posiciones): mientras Trace está abierto esa capa se oculta. Cada
 repetidora de `red.json` se dibuja como antena pequeña con su hash visible, en el panel `trace` (z 640,

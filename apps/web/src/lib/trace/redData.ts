@@ -14,14 +14,18 @@ export type Red = {
   rutas: Map<string, Map<string, Ruta>>;
 };
 
-export const NIVEL_TEXTO: Record<Nivel, string> = {
+// 'S' = sin datos: tramo que el usuario eligió aunque red.json no tenga ruta conocida.
+// red.json solo SUGIERE; el usuario puede armar cualquier trace (anillos, tramos sin datos).
+export type NivelTramo = Nivel | 'S';
+export const NIVEL_TEXTO: Record<NivelTramo, string> = {
   A: 'Comprobada con trace',
   B: 'Probable',
   C: 'Solo ida',
+  S: 'Sin datos',
 };
 
 const HEX = /^[0-9a-f]+$/;
-const ORDEN: Record<Nivel, number> = { A: 0, B: 1, C: 2 };
+const ORDEN: Record<NivelTramo, number> = { A: 0, B: 1, C: 2, S: 3 };
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
@@ -99,29 +103,34 @@ export function rankOptions(red: Red, origen: string, incluirC: boolean): Opcion
       || (red.reps.get(a.dest)?.nombre ?? '').localeCompare(red.reps.get(b.dest)?.nombre ?? ''));
 }
 
+export type Tramo = { de: string; a: string; saltos: string[]; nivel: NivelTramo; snrMin: number | null };
 export type Cadena =
-  | { ok: true; saltos: string[]; nivel: Nivel; snrMin: number | null; trace: string | null; tramos: Ruta[] }
-  | { ok: false; error: string; de?: string; a?: string };
+  | { ok: true; saltos: string[]; nivel: NivelTramo; snrMin: number | null; trace: string; tramos: Tramo[]; anillo: boolean }
+  | { ok: false; error: string };
 
-// Une los mejores tramos entre repetidoras consecutivas de la cadena. Un solo tramo usa el `trace`
-// del archivo tal cual; varios tramos se componen aquí: ida y vuelta sobre los saltos unidos (sin
-// repetir el punto de unión). Nivel = el peor de los tramos; con algún tramo C no hay trace.
-export function composeChain(red: Red, cadena: string[]): Cadena {
+// ¿La ruta vuelve a su punto de partida (anillo)? Ahí la «vuelta» ya está incluida.
+export function esAnillo(saltos: string[]): boolean {
+  return saltos.length > 2 && saltos[0] === saltos[saltos.length - 1];
+}
+
+// Une los tramos entre repetidoras consecutivas de la cadena (que el usuario eligió libremente).
+// Si red.json conoce la mejor ruta del tramo se usa; si no, el tramo es un salto directo «sin datos».
+// El trace es la ruta unida (sin repetir el punto de unión) más, por defecto, la vuelta en espejo;
+// en un anillo la vuelta ya está incluida, así que por defecto no se añade. Nivel = el peor tramo.
+export function composeChain(red: Red, cadena: string[], espejo?: boolean): Cadena {
   if (cadena.length < 2) return { ok: false, error: 'Elegí al menos dos repetidoras' };
-  const tramos: Ruta[] = [];
+  const tramos: Tramo[] = [];
   for (let i = 0; i < cadena.length - 1; i++) {
-    const r = red.rutas.get(cadena[i])?.get(cadena[i + 1]);
-    if (!r) return { ok: false, error: 'Sin ruta conocida', de: cadena[i], a: cadena[i + 1] };
-    tramos.push(r);
+    const [de, a] = [cadena[i], cadena[i + 1]];
+    if (de === a) return { ok: false, error: 'Dos repetidoras seguidas iguales' };
+    const r = red.rutas.get(de)?.get(a);
+    tramos.push(r ? { de, a, saltos: r.saltos, nivel: r.nivel, snrMin: r.snrMin } : { de, a, saltos: [de, a], nivel: 'S', snrMin: null });
   }
   const saltos = tramos.flatMap((t, i) => (i === 0 ? t.saltos : t.saltos.slice(1)));
-  const nivel = tramos.reduce<Nivel>((w, t) => (ORDEN[t.nivel] > ORDEN[w] ? t.nivel : w), 'A');
+  const nivel = tramos.reduce<NivelTramo>((w, t) => (ORDEN[t.nivel] > ORDEN[w] ? t.nivel : w), 'A');
   const snrs = tramos.map((t) => t.snrMin).filter((s): s is number => s !== null);
-  const snrMin = snrs.length ? Math.min(...snrs) : null;
-  const trace = tramos.some((t) => t.trace === null)
-    ? null
-    : tramos.length === 1
-      ? tramos[0].trace
-      : saltos.concat(saltos.slice(0, -1).reverse()).join(',');
-  return { ok: true, saltos, nivel, snrMin, trace, tramos };
+  const anillo = esAnillo(saltos);
+  const conVuelta = espejo ?? !anillo;
+  const trace = (conVuelta ? saltos.concat(saltos.slice(0, -1).reverse()) : saltos).join(',');
+  return { ok: true, saltos, nivel, snrMin: snrs.length ? Math.min(...snrs) : null, trace, tramos, anillo };
 }
