@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import { map, repeatersLayer } from './setup.ts';
+import { ANTENA, setDock, dockItem } from './floatingDock.ts';
 import { showToast } from '../toast.ts';
 import {
   parseRed, resolveHash, searchByName, rankOptions, composeChain, NIVEL_TEXTO,
@@ -70,9 +71,17 @@ function renderMap(): void {
   if (res?.ok) res.tramos.forEach((t) => drawRoute(routeLayer, t.saltos, t.nivel));
   const onRoute = new Set(res?.ok ? res.saltos : []);
 
+  // Sin posición (null / 0,0): no caben en el mapa → flotan en el dock de pantalla, elegibles con clic.
+  setDock('trace', [...red.reps.values()].filter((r) => !pos(r)).map((r) => {
+    const idx = chain.indexOf(r.id);
+    const lvl = cand.get(r.id);
+    return dockItem(r.id, `${r.nombre} (${r.id}) — sin posición`, () => pick(r.id),
+      `${idx >= 0 ? 'chain' : onRoute.has(r.id) ? 'route' : ''}${lvl ? ' cand' : ''}`.trim(), lvl ? COLOR[lvl] : undefined, idx >= 0 ? idx + 1 : undefined);
+  }));
+
   for (const r of red.reps.values()) {
     const p = pos(r);
-    if (!p) continue; // sin posición: no se dibuja (sí aparece en listas y rutas)
+    if (!p) continue;
     const idx = chain.indexOf(r.id);
     const lvl = cand.get(r.id);
     L.marker(p, {
@@ -86,7 +95,6 @@ function renderMap(): void {
 
 // Antena pequeña con su hash SIEMPRE visible (es lo que se pega en el trace). Área de toque de 44 px.
 // ANTENA es una constante; el id va con textContent (los datos vienen de terceros).
-const ANTENA = '<svg viewBox="0 0 40 52" width="26" height="34" aria-hidden="true"><path d="M20 50 L14 36 A17 17 0 1 1 26 36 Z" fill="currentColor" stroke="#0a1420" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="20" r="6" fill="#fff"/></svg>';
 function antennaIcon(id: string, idx: number, onRoute: boolean, lvl: NivelTramo | undefined): L.DivIcon {
   const d = el('div', `tr-rp${idx >= 0 ? ' chain' : onRoute ? ' route' : ''}${lvl ? ' cand' : ''}`);
   if (lvl) d.style.setProperty('--lvl', COLOR[lvl]);
@@ -313,6 +321,7 @@ function setOpen(on: boolean): void {
     if (!chain.length) fitAll();
   } else {
     [baseLayer, routeLayer, previewLayer].forEach((l) => l.remove());
+    setDock('trace', null);
     if (hadAntennas) repeatersLayer.addTo(map);
     chain = [];
     showSuggestions([]);

@@ -176,9 +176,12 @@ Chequeo con copia fija del ejemplo: `node --experimental-strip-types src/lib/tra
 
 Lee `/data/MeshAzimuth-repetidores.json` (array de `{name, hashPrefix,
 latitude, longitude, ...}`) una vez al cargar el mapa, lo valida
-(`map/repeatersParse.ts`: ítems inválidos o **sin coordenadas válidas en Colombia** —p.ej. `0,0` de repetidoras que aún
-no tienen posición— se descartan con `console.warn` y no se dibujan; en cuanto el archivo traiga coordenadas reales se
-ubican solas),
+(`map/repeatersParse.ts`: ítems inválidos o fuera de Colombia se descartan con `console.warn`; las que traen
+`0,0` —registradas pero sin coordenadas aún— NO se descartan ni se dibujan en el mapa (caerían en el Golfo de
+Guinea): `unplaced` las manda al **dock flotante** `map/floatingDock.ts`, DOM fijo sobre `#map` (izquierda, a media
+altura, no sigue al paneo) que se oculta con el overlay «Repetidoras»; en cuanto el archivo traiga coordenadas
+reales en Colombia salen del dock y se ubican solas en el mapa; Trace usa el mismo dock para las repetidoras de
+`red.json` sin posición y ahí se pueden elegir con clic),
 lo convierte a GeoJSON `Point` y lo dibuja en un `featureGroup` **sin
 clustering** (`repeatersLayer` en `setup.ts`; featureGroup y no layerGroup
 porque `measureTools.ts` escucha `click` en la capa; sin límites de zoom, overlay

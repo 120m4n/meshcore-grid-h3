@@ -966,3 +966,30 @@ th.sortable:hover { color: var(--text); }
 
 /* Evita menú/selección nativa de iOS durante la pulsación larga (map/tempPoint.ts) */
 #map { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* Dock flotante de repetidoras sin posición: fijo en pantalla (izquierda, a media altura), no sigue al mapa. */
+.float-dock {
+  position: absolute;
+  z-index: 700;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: calc(100% - 300px);
+  overflow-y: auto;
+  background: rgba(16, 29, 46, 0.88);
+  border: 1px dashed var(--border-bright);
+  border-radius: 6px;
+  padding: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.float-dock[hidden] { display: none; }
+.float-dock-cap { font: 700 9px var(--font-display); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); text-align: center; }
+.float-dock-grid { display: grid; grid-template-columns: repeat(2, 44px); }
+.tr-rp.nopos { color: #6b7d92; }
+.tr-rp.nopos svg { opacity: 0.75; }
+.tr-rp.nopos.chain { color: #34d7c0; }
+.tr-rp.nopos.chain svg { opacity: 1; }
+.tr-rp.nopos.route { color: #e7edf2; }
+.tr-rp.nopos:focus-visible { outline: 2px solid var(--accent); }
