@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import { map, repeatersLayer } from './setup.ts';
 import { ANTENA, setDock, dockItem } from './floatingDock.ts';
+import { getSmoothedLatLng } from './geolocation.ts';
 import { showToast } from '../toast.ts';
 import {
   parseRed, resolveHash, searchByName, rankOptions, composeChain, NIVEL_TEXTO,
@@ -42,6 +43,16 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 }
 const nombre = (id: string) => red?.reps.get(id)?.nombre ?? id;
 const pos = (r: Rep | undefined): L.LatLngTuple | null => (r && r.lat !== null && r.lon !== null ? [r.lat, r.lon] : null);
+// Distancia desde tu ubicación (📍) a una repetidora con posición; '' si el 📍 está apagado.
+function dist(r: Rep | undefined): number | null {
+  const me = getSmoothedLatLng();
+  const p = pos(r);
+  return me && p ? me.distanceTo(p) : null;
+}
+const distTxt = (r: Rep | undefined): string => {
+  const d = dist(r);
+  return d === null ? '' : ` · a ${d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`}`;
+};
 const saltosTxt = (n: number) => `${n} ${n === 1 ? 'salto' : 'saltos'}`;
 const last = () => chain[chain.length - 1];
 
@@ -88,7 +99,7 @@ function renderMap(): void {
       pane: 'trace', bubblingMouseEvents: false, riseOnHover: true,
       zIndexOffset: idx >= 0 ? 1000 : lvl ? 500 : onRoute.has(r.id) ? 200 : 0,
       icon: antennaIcon(r.id, idx, onRoute.has(r.id), lvl),
-    }).bindTooltip(tip(`${r.nombre} (${r.id})`), { direction: 'top', offset: [0, -30] })
+    }).bindTooltip(() => tip(`${r.nombre} (${r.id})${distTxt(r)}`), { direction: 'top', offset: [0, -30] })
       .on('click', () => pick(r.id)).addTo(baseLayer);
   }
 }
@@ -260,11 +271,13 @@ function showSuggestions(items: Rep[], msg = ''): void {
   const ul = $('trace-suggest');
   ul.replaceChildren();
   $('trace-msg').textContent = msg;
+  // Con el 📍 encendido, las más cercanas primero (las sin posición al final).
+  items = [...items].sort((a, b) => (dist(a) ?? Infinity) - (dist(b) ?? Infinity));
   for (const r of items) {
     const li = el('li');
     const b = el('button', 'trace-opt trace-sug');
     b.type = 'button';
-    b.append(el('span', undefined, r.nombre), ' ', el('code', undefined, r.id));
+    b.append(el('span', undefined, r.nombre), ' ', el('code', undefined, r.id), distTxt(r));
     b.addEventListener('click', () => { $<HTMLInputElement>('trace-input').value = ''; showSuggestions([]); pick(r.id); });
     li.append(b);
     ul.append(li);
