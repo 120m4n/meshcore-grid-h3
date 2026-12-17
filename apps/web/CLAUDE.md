@@ -163,7 +163,10 @@ usa el `trace` del archivo; varios se componen (saltos unidos sin repetir la uni
 nivel = el peor, con algún tramo C no hay trace. Cada clic en una repetidora (o búsqueda por
 nombre/hash) añade un tramo; Deshacer/Limpiar. Los nombres son texto no confiable
 (`textContent`, tooltips con elemento). Es una fuente **aparte** de la capa «Repetidoras»
-(`MeshAzimuth-repetidores.json`, otras posiciones): mientras Trace está abierto esa capa se oculta.
+(`MeshAzimuth-repetidores.json`, otras posiciones): mientras Trace está abierto esa capa se oculta. Cada
+repetidora de `red.json` se dibuja como antena pequeña con su hash visible, en el panel `trace` (z 640,
+sobre `markerPane`) para que los clusters de celdas no la tapen; con Trace abierto `.leaflet-marker-pane`
+se atenúa y no recibe clics, y al abrir el mapa se encuadra a todas las repetidoras con posición.
 Chequeo con copia fija del ejemplo: `node --experimental-strip-types src/lib/trace/redCheck.mjs`.
 
 ### Capa de repetidoras (`map/repeaters.ts`)

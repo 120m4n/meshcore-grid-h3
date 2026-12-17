@@ -71,20 +71,38 @@ function renderMap(): void {
   for (const r of red.reps.values()) {
     const p = pos(r);
     if (!p) continue; // sin posición: no se dibuja (sí aparece en listas y rutas)
-    const inChain = chain.includes(r.id);
+    const idx = chain.indexOf(r.id);
     const lvl = cand.get(r.id);
-    L.circleMarker(p, {
-      pane: 'trace', interactive: false, radius: inChain ? 9 : onRoute.has(r.id) ? 7 : 6,
-      color: lvl ? COLOR[lvl] : '#0a1420', weight: lvl ? 3 : 1.5,
-      fillColor: inChain ? '#34d7c0' : onRoute.has(r.id) ? '#e7edf2' : '#5b7189', fillOpacity: 1,
-    }).addTo(baseLayer);
-    // Área de toque grande e invisible (≥ 44 px) que recibe el clic sin propagarlo al mapa.
-    L.circleMarker(p, {
-      pane: 'trace', radius: 18, stroke: false, fillColor: '#000', fillOpacity: 0, bubblingMouseEvents: false,
-    }).bindTooltip(tip(`${r.nombre} (${r.id})`), { direction: 'top' })
+    L.marker(p, {
+      pane: 'trace', bubblingMouseEvents: false, riseOnHover: true,
+      zIndexOffset: idx >= 0 ? 1000 : lvl ? 500 : onRoute.has(r.id) ? 200 : 0,
+      icon: antennaIcon(r.id, idx, onRoute.has(r.id), lvl),
+    }).bindTooltip(tip(`${r.nombre} (${r.id})`), { direction: 'top', offset: [0, -30] })
       .on('click', () => pick(r.id)).addTo(baseLayer);
-    if (inChain) L.marker(p, { pane: 'trace', interactive: false, icon: L.divIcon({ className: 'trace-chip-pin', html: `<b>${chain.indexOf(r.id) + 1}</b>`, iconSize: [18, 18] }) }).addTo(baseLayer);
   }
+}
+
+// Antena pequeña con su hash SIEMPRE visible (es lo que se pega en el trace). Área de toque de 44 px.
+// ANTENA es una constante; el id va con textContent (los datos vienen de terceros).
+const ANTENA = '<svg viewBox="0 0 40 52" width="26" height="34" aria-hidden="true"><path d="M20 50 L14 36 A17 17 0 1 1 26 36 Z" fill="currentColor" stroke="#0a1420" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="20" r="6" fill="#fff"/></svg>';
+function antennaIcon(id: string, idx: number, onRoute: boolean, lvl: Nivel | undefined): L.DivIcon {
+  const d = el('div', `tr-rp${idx >= 0 ? ' chain' : onRoute ? ' route' : ''}${lvl ? ' cand' : ''}`);
+  if (lvl) d.style.setProperty('--lvl', COLOR[lvl]);
+  d.innerHTML = ANTENA;
+  d.append(el('span', 'tr-id', id));
+  if (idx >= 0) d.append(el('span', 'tr-num', String(idx + 1)));
+  return L.divIcon({ html: d, className: 'tr-icon', iconSize: [44, 52], iconAnchor: [22, 33] });
+}
+
+// Encuadra todas las repetidoras con posición (hay muchas lejos entre sí y el panel tapa la derecha).
+function fitAll(): void {
+  if (!red) return;
+  const pts = [...red.reps.values()].map(pos).filter((p): p is L.LatLngTuple => p !== null);
+  if (!pts.length) return;
+  const wide = window.innerWidth > 900;
+  map.fitBounds(L.latLngBounds(pts), {
+    paddingTopLeft: [20, 70], paddingBottomRight: [wide ? 340 : 20, wide ? 30 : 280], maxZoom: 12,
+  });
 }
 
 // ---- Panel ----
@@ -95,7 +113,8 @@ function renderMeta(): void {
   const t = Date.parse(red.generado);
   if (Number.isNaN(t)) { m.textContent = `Ventana de ${red.ventanaDias} días`; return; }
   const h = Math.max(0, Math.round((Date.now() - t) / 3_600_000));
-  m.textContent = `Datos de hace ${h < 48 ? `${h} h` : `${Math.round(h / 24)} días`} · ventana de ${red.ventanaDias} días`;
+  const conPos = [...red.reps.values()].filter((r) => pos(r)).length;
+  m.textContent = `Datos de hace ${h < 48 ? `${h} h` : `${Math.round(h / 24)} días`} · ventana de ${red.ventanaDias} días · ${conPos} de ${red.reps.size} repetidoras con posición`;
   if (h > 48) m.classList.add('trace-meta--old');
 }
 
@@ -231,6 +250,7 @@ async function load(): Promise<void> {
     red = p.red;
     msg.textContent = '';
     render();
+    if (open && !chain.length) fitAll();
   } catch {
     msg.textContent = 'No hay datos de red disponibles (falta red.json).';
   } finally {
@@ -250,6 +270,7 @@ function setOpen(on: boolean): void {
     [baseLayer, routeLayer, previewLayer].forEach((l) => l.addTo(map));
     void load();
     render();
+    if (!chain.length) fitAll();
   } else {
     [baseLayer, routeLayer, previewLayer].forEach((l) => l.remove());
     if (hadAntennas) repeatersLayer.addTo(map);
@@ -259,7 +280,7 @@ function setOpen(on: boolean): void {
 }
 
 export function initTraceTool(): void {
-  map.createPane('trace').style.zIndex = '460';
+  map.createPane('trace').style.zIndex = '640'; // sobre markerPane (600): los clusters de celdas no tapan las repetidoras
   // El panel vive dentro de #map: sus clics/scroll no deben llegar al mapa (modo prueba, zoom).
   L.DomEvent.disableClickPropagation($('trace-panel'));
   L.DomEvent.disableScrollPropagation($('trace-panel'));

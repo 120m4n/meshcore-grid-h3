@@ -550,7 +550,19 @@ body.trace-open .radar-panel { display: none; }
   overflow-wrap: anywhere;
   user-select: all;
 }
-.trace-chip-pin { color: #06211d; font: 700 11px var(--font-display); text-align: center; line-height: 18px; pointer-events: none; }
+.leaflet-marker-icon.tr-icon { background: none; border: 0; }
+.tr-rp { position: relative; width: 44px; height: 52px; display: flex; flex-direction: column; align-items: center; color: #5b7189; cursor: pointer; }
+.tr-rp svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.tr-rp .tr-id { font: 700 10px var(--font-display); background: rgba(10, 20, 32, 0.88); color: #e7edf2; border-radius: 3px; padding: 0 3px; margin-top: -2px; }
+.tr-rp.route { color: #e7edf2; }
+.tr-rp.chain { color: #34d7c0; }
+.tr-rp.chain svg { transform: scale(1.2); transform-origin: 50% 100%; }
+.tr-rp.chain .tr-id { background: #34d7c0; color: #06211d; }
+.tr-rp.cand svg path { stroke: var(--lvl); stroke-width: 5; }
+.tr-rp.cand .tr-id { background: var(--lvl); color: #06211d; }
+.tr-num { position: absolute; top: -4px; right: 1px; width: 16px; height: 16px; border-radius: 50%; background: #fff; color: #06211d; border: 1px solid #0a1420; font: 700 10px/14px var(--font-display); text-align: center; }
+/* Con Trace abierto, clusters y puntos de celdas pasan a segundo plano: no tapan ni interceptan clics. */
+body.trace-open .leaflet-marker-pane { opacity: 0.3; pointer-events: none; }
 @media (max-width: 900px), (pointer: coarse) {
   .trace-panel {
     right: 0; left: 0; top: auto; bottom: 0; width: auto;
