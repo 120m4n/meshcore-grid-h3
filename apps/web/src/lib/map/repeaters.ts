@@ -45,7 +45,7 @@ export async function loadRepeaters(): Promise<void> {
       console.warn('Repetidoras: formato inválido (se esperaba un array)');
       return;
     }
-    if (parsed.skipped) console.warn(`Repetidoras: ${parsed.skipped} ítem(s) inválido(s) descartado(s)`);
+    if (parsed.skipped) console.warn(`Repetidoras: ${parsed.skipped} ítem(s) sin coordenadas válidas en Colombia (p.ej. 0,0) o inválido(s), no se dibujan`);
     repeatersLayer.clearLayers();
     L.geoJSON(parsed.fc as unknown as GeoJSON.FeatureCollection, {
       pointToLayer: (f, latlng) => {

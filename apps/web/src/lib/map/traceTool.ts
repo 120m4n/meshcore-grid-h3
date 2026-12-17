@@ -180,9 +180,19 @@ function renderResult(): void {
   const sin = res.saltos.filter((x) => !pos(red!.reps.get(x))).length;
   const snr = res.snrMin === null ? 'sin SNR medido' : `SNR mín ${res.snrMin.toFixed(2).replace('.', ',')} dB`;
   box.append(el('div', 'trace-opt-meta', `${saltosTxt(res.saltos.length - 1)} · ${snr}${sin ? ` · ${sin} sin posición (no dibujados)` : ''}${res.anillo ? ' · anillo' : ''}`));
-  const path = el('ol', 'trace-path');
-  res.saltos.forEach((x) => { const li = el('li'); li.append(nombre(x), ' ', el('code', undefined, x)); path.append(li); });
-  box.append(path);
+  // La cadena de arriba ya lista las repetidoras elegidas: la ruta completa solo se muestra si pasa
+  // por saltos intermedios que el usuario no eligió (si no, sería repetir la misma lista).
+  if (res.saltos.join(',') !== chain.join(',')) {
+    box.append(el('div', 'trace-sub', 'Ruta completa'));
+    const path = el('ol', 'trace-path');
+    res.saltos.forEach((x) => {
+      const li = el('li');
+      li.append(nombre(x), ' ', el('code', undefined, x));
+      if (!chain.includes(x)) li.append(el('em', undefined, ' · intermedio'));
+      path.append(li);
+    });
+    box.append(path);
+  }
   // red.json solo sugiere: los tramos sin comprobar se avisan, nunca se bloquean.
   const dudosos = res.tramos.filter((t) => t.nivel === 'C' || t.nivel === 'S');
   if (dudosos.length) {

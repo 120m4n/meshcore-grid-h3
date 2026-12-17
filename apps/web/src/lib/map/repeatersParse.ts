@@ -1,5 +1,7 @@
 // Parseo y validación de data/MeshAzimuth-repetidores.json — sin Leaflet,
 // para poder chequearlo con node (ver repeatersCheck.mjs).
+import { inColombia } from '../mapBounds.ts';
+
 export interface RepeaterProps { name: string; hashPrefix: string }
 export interface RepeaterFeature {
   type: 'Feature';
@@ -19,7 +21,7 @@ export function parseRepeaters(raw: unknown): { fc: RepeaterCollection; skipped:
     if (
       typeof lat !== 'number' || typeof lon !== 'number' ||
       !Number.isFinite(lat) || !Number.isFinite(lon) ||
-      Math.abs(lat) > 90 || Math.abs(lon) > 180 ||
+      !inColombia(lat, lon) || // 0,0 (sin coordenadas aún), invertidas o fuera de Colombia: no se dibujan
       typeof name !== 'string' || !name.trim() ||
       typeof hashPrefix !== 'string'
     ) { skipped++; continue; }

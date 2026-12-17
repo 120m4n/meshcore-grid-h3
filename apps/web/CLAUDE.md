@@ -176,7 +176,9 @@ Chequeo con copia fija del ejemplo: `node --experimental-strip-types src/lib/tra
 
 Lee `/data/MeshAzimuth-repetidores.json` (array de `{name, hashPrefix,
 latitude, longitude, ...}`) una vez al cargar el mapa, lo valida
-(`map/repeatersParse.ts`, ítems inválidos se descartan con `console.warn`),
+(`map/repeatersParse.ts`: ítems inválidos o **sin coordenadas válidas en Colombia** —p.ej. `0,0` de repetidoras que aún
+no tienen posición— se descartan con `console.warn` y no se dibujan; en cuanto el archivo traiga coordenadas reales se
+ubican solas),
 lo convierte a GeoJSON `Point` y lo dibuja en un `featureGroup` **sin
 clustering** (`repeatersLayer` en `setup.ts`; featureGroup y no layerGroup
 porque `measureTools.ts` escucha `click` en la capa; sin límites de zoom, overlay
