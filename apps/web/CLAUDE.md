@@ -170,6 +170,9 @@ peor tramo. Cada clic en una repetidora (o búsqueda por nombre/hash) añade un 
 repetidora de `red.json` se dibuja como antena pequeña con su hash visible, en el panel `trace` (z 640,
 sobre `markerPane`) para que los clusters de celdas no la tapen; con Trace abierto `.leaflet-marker-pane`
 se atenúa y no recibe clics, y al abrir el mapa se encuadra a todas las repetidoras con posición.
+La cadena se muestra en UNA sola lista (`seq()` en `traceTool.ts`): lo elegido más los intermedios que sugiere
+`red.json` (chip punteado «vía red.json», sin botón propio). Esa misma secuencia numera las antenas del mapa y el
+dock; «Deshacer» quita lo último elegido con sus intermedios. No hay un bloque «Ruta completa» aparte.
 Con el 📍 encendido, el tooltip de cada antena y las sugerencias de búsqueda muestran la distancia a tu
 ubicación («a 3,2 km», `latlng.distanceTo`) y las sugerencias salen de la más cercana a la más lejana (sin 📍 no
 hay distancia). Es a propósito la versión mínima: no hay auto-plan ni puntaje de «entrada óptima» (YAGNI hasta tener
