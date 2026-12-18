@@ -152,11 +152,40 @@ geohash; si un texto vale como geohash y Maidenhead gana el que cae en Colombia.
 Con el switch apagado el buscador solo vuela al punto. Chequeo: `node
 --experimental-strip-types src/lib/map/gridSystemsCheck.mjs`.
 
+### Herramienta «Trace» (`map/traceTool.ts`, `lib/trace/redData.ts`)
+
+Arma un trace de varios tramos para pegar en MeshCore One (hashes de 4 hex separados
+por coma, ida y vuelta). Lee `/data/red.json` (contrato v1: `meshcore_telegram/docs/RED_JSON.md`;
+prod: `infra/web-data/red.json`, dev: `apps/web/public/data/`; no se commitea, está en
+`.gitignore`). El frontend **solo lee**: `redData.ts` (puro) valida, resuelve hashes por prefijo
+de `clave`, ordena **sugerencias** (nivel A<B<C, menos saltos, mayor SNR mín.) y une tramos. `red.json`
+solo sugiere: el usuario puede encadenar cualquier repetidora (anillos, tramos sin ruta conocida e incluso un
+hash que no está en el archivo) y nunca se bloquea. Un tramo sin ruta conocida es «S · Sin datos» (salto
+directo, línea naranja punteada); C y S se avisan como «Sin comprobar» pero el trace se genera igual. El trace
+es la ruta unida (sin repetir la unión) + vuelta en espejo; en un anillo (empieza y termina en la misma) la
+vuelta ya está incluida, así que no se añade por defecto (checkbox «Añadir vuelta»). Nivel de la cadena = el
+peor tramo. Cada clic en una repetidora (o búsqueda por nombre/hash) añade un tramo; Deshacer/Limpiar. Los nombres son texto no confiable
+(`textContent`, tooltips con elemento). Es una fuente **aparte** de la capa «Repetidoras»
+(`MeshAzimuth-repetidores.json`, otras posiciones): mientras Trace está abierto esa capa se oculta. Cada
+repetidora de `red.json` se dibuja como antena pequeña con su hash visible, en el panel `trace` (z 640,
+sobre `markerPane`) para que los clusters de celdas no la tapen; con Trace abierto `.leaflet-marker-pane`
+se atenúa y no recibe clics, y al abrir el mapa se encuadra a todas las repetidoras con posición.
+Con el 📍 encendido, el tooltip de cada antena y las sugerencias de búsqueda muestran la distancia a tu
+ubicación («a 3,2 km», `latlng.distanceTo`) y las sugerencias salen de la más cercana a la más lejana (sin 📍 no
+hay distancia). Es a propósito la versión mínima: no hay auto-plan ni puntaje de «entrada óptima» (YAGNI hasta tener
+pruebas de campo); el usuario elige la entrada con ese dato y el resto del flujo ya existe.
+Chequeo con copia fija del ejemplo: `node --experimental-strip-types src/lib/trace/redCheck.mjs`.
+
 ### Capa de repetidoras (`map/repeaters.ts`)
 
 Lee `/data/MeshAzimuth-repetidores.json` (array de `{name, hashPrefix,
 latitude, longitude, ...}`) una vez al cargar el mapa, lo valida
-(`map/repeatersParse.ts`, ítems inválidos se descartan con `console.warn`),
+(`map/repeatersParse.ts`: ítems inválidos o fuera de Colombia se descartan con `console.warn`; las que traen
+`0,0` —registradas pero sin coordenadas aún— NO se descartan ni se dibujan en el mapa (caerían en el Golfo de
+Guinea): `unplaced` las manda al **dock flotante** `map/floatingDock.ts`, DOM fijo sobre `#map` (izquierda, a media
+altura, no sigue al paneo) que se oculta con el overlay «Repetidoras»; en cuanto el archivo traiga coordenadas
+reales en Colombia salen del dock y se ubican solas en el mapa; Trace usa el mismo dock para las repetidoras de
+`red.json` sin posición y ahí se pueden elegir con clic),
 lo convierte a GeoJSON `Point` y lo dibuja en un `featureGroup` **sin
 clustering** (`repeatersLayer` en `setup.ts`; featureGroup y no layerGroup
 porque `measureTools.ts` escucha `click` en la capa; sin límites de zoom, overlay

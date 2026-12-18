@@ -457,6 +457,122 @@ textarea:focus-visible {
   font-size: 0.75rem;
 }
 
+
+/* Herramienta «Trace»: panel a la derecha (hoja inferior en móvil). Los nombres de
+   repetidoras son texto de terceros: se muestran con textContent y se cortan, no se desbordan. */
+.trace-panel {
+  position: absolute;
+  z-index: 520;
+  right: 0.9rem;
+  top: 3.4rem;
+  width: 310px;
+  max-height: calc(100% - 4.4rem);
+  overflow-y: auto;
+  background: rgba(16, 29, 46, 0.96);
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  padding: 0.7rem 0.8rem;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.trace-panel[hidden] { display: none; }
+body.trace-open .radar-panel { display: none; }
+.trace-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.trace-meta--old { color: #f1c40f; }
+.trace-panel input[type='text'] {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 0.4rem 0.5rem;
+  font-size: 0.8rem;
+  min-height: 2.2rem;
+}
+.trace-hint { color: var(--text-dim); line-height: 1.4; margin: 0; }
+.trace-hint:empty { display: none; }
+.trace-suggest, .trace-path { list-style: none; margin: 0; padding: 0; }
+.trace-suggest:empty { display: none; }
+.trace-path { counter-reset: salto; display: flex; flex-direction: column; gap: 0.15rem; }
+.trace-path li { counter-increment: salto; overflow-wrap: anywhere; color: var(--text); }
+.trace-path li::before { content: counter(salto) '. '; color: var(--text-dim); }
+.trace-chain { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.trace-chain:empty { display: none; }
+.trace-chip {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-bright);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  color: var(--text);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trace-chip em { color: var(--text-dim); }
+.trace-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.trace-check { display: flex; flex-direction: row; align-items: center; gap: 0.35rem; margin-left: auto; cursor: pointer; font-size: 0.72rem; font-weight: 400; color: var(--text); }
+.trace-check input { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; padding: 0; }
+.trace-options { display: flex; flex-direction: column; gap: 0.35rem; max-height: 14rem; overflow-y: auto; }
+.trace-sub { text-transform: uppercase; letter-spacing: 0.06em; color: var(--text); }
+.trace-opt {
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  text-align: left;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 0.5rem 0.6rem;
+  min-height: 44px;
+  cursor: pointer;
+  font: inherit;
+}
+.trace-opt:hover, .trace-opt:focus-visible { border-color: var(--accent); }
+.trace-opt-name { overflow-wrap: anywhere; margin-top: 0.2rem; }
+.trace-opt-meta { color: var(--text-dim); margin-top: 0.15rem; }
+.trace-badge { display: inline-block; border-radius: 4px; padding: 0.05rem 0.4rem; font-weight: 700; color: #06211d; }
+.trace-badge--A { background: #34d7c0; }
+.trace-badge--B { background: #b388ff; }
+.trace-badge--C { background: #8ea3b8; }
+.trace-badge--S { background: #ff8a65; }
+.trace-warn { border-left: 3px solid #ff8a65; padding-left: 0.5rem; color: var(--text); line-height: 1.4; overflow-wrap: anywhere; }
+.trace-result { display: flex; flex-direction: column; gap: 0.4rem; border-top: 1px solid var(--border-bright); padding-top: 0.5rem; }
+.trace-result:empty { display: none; }
+.trace-code {
+  display: block;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+  padding: 0.4rem 0.5rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.leaflet-marker-icon.tr-icon { background: none; border: 0; }
+.tr-rp { position: relative; width: 44px; height: 52px; display: flex; flex-direction: column; align-items: center; color: #5b7189; cursor: pointer; }
+.tr-rp svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.tr-rp .tr-id { font: 700 10px var(--font-display); background: rgba(10, 20, 32, 0.88); color: #e7edf2; border-radius: 3px; padding: 0 3px; margin-top: -2px; }
+.tr-rp.route { color: #e7edf2; }
+.tr-rp.chain { color: #34d7c0; }
+.tr-rp.chain svg { transform: scale(1.2); transform-origin: 50% 100%; }
+.tr-rp.chain .tr-id { background: #34d7c0; color: #06211d; }
+.tr-rp.cand svg path { stroke: var(--lvl); stroke-width: 5; }
+.tr-rp.cand .tr-id { background: var(--lvl); color: #06211d; }
+.tr-num { position: absolute; top: -4px; right: 1px; width: 16px; height: 16px; border-radius: 50%; background: #fff; color: #06211d; border: 1px solid #0a1420; font: 700 10px/14px var(--font-display); text-align: center; }
+/* Con Trace abierto, clusters y puntos de celdas pasan a segundo plano: no tapan ni interceptan clics. */
+body.trace-open .leaflet-marker-pane { opacity: 0.3; pointer-events: none; }
+@media (max-width: 900px), (pointer: coarse) {
+  .trace-panel {
+    right: 0; left: 0; top: auto; bottom: 0; width: auto;
+    max-height: 55%;
+    border-radius: 12px 12px 0 0;
+  }
+}
+
 /* HUD de marca flotante sobre el mapa — siempre visible, no interactivo */
 .brand-overlay {
   position: absolute;
@@ -850,3 +966,30 @@ th.sortable:hover { color: var(--text); }
 
 /* Evita menú/selección nativa de iOS durante la pulsación larga (map/tempPoint.ts) */
 #map { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* Dock flotante de repetidoras sin posición: fijo en pantalla (izquierda, a media altura), no sigue al mapa. */
+.float-dock {
+  position: absolute;
+  z-index: 700;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: calc(100% - 300px);
+  overflow-y: auto;
+  background: rgba(16, 29, 46, 0.88);
+  border: 1px dashed var(--border-bright);
+  border-radius: 6px;
+  padding: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.float-dock[hidden] { display: none; }
+.float-dock-cap { font: 700 9px var(--font-display); text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); text-align: center; }
+.float-dock-grid { display: grid; grid-template-columns: repeat(2, 44px); }
+.tr-rp.nopos { color: #6b7d92; }
+.tr-rp.nopos svg { opacity: 0.75; }
+.tr-rp.nopos.chain { color: #34d7c0; }
+.tr-rp.nopos.chain svg { opacity: 1; }
+.tr-rp.nopos.route { color: #e7edf2; }
+.tr-rp.nopos:focus-visible { outline: 2px solid var(--accent); }

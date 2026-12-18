@@ -1,5 +1,8 @@
 import L from 'leaflet';
-import { repeatersLayer } from './setup.ts';
+import { map, repeatersLayer } from './setup.ts';
+import { setDock, dockItem } from './floatingDock.ts';
+import { showToast } from '../toast.ts';
+import type { RepeaterProps } from './repeatersParse.ts';
 import { parseRepeaters } from './repeatersParse.ts';
 
 // Ruta relativa a la raíz web: en Docker es el volumen montado en
@@ -31,6 +34,17 @@ function iconFor(name: string, hash: string): L.DivIcon {
   return L.divIcon({ html: el, className: 'rp-icon', iconSize: [40, 52], iconAnchor: [20, 50], popupAnchor: [0, -46] });
 }
 
+// Repetidoras sin coordenadas (0,0): flotan en pantalla mientras el overlay «Repetidoras» esté activo.
+let sinPos: RepeaterProps[] = [];
+function drawDock(): void {
+  if (!map.hasLayer(repeatersLayer)) { setDock('repeaters', null); return; }
+  setDock('repeaters', sinPos.map((r) => dockItem(r.hashPrefix, `${r.name} (${r.hashPrefix}) — sin posición`,
+    () => showToast(`${r.name} (${r.hashPrefix}): aún sin coordenadas`, 'success'))));
+}
+map.on('overlayadd overlayremove', (e) => { if ((e as L.LayersControlEvent).layer === repeatersLayer) drawDock(); });
+// Trace quita/pone la capa con removeLayer/addLayer: esos eventos también llegan aquí.
+repeatersLayer.on('add remove', drawDock);
+
 // Nunca lanza: sin archivo, sin carpeta o con formato inválido el mapa
 // sigue igual, solo sin la capa.
 export async function loadRepeaters(): Promise<void> {
@@ -45,7 +59,9 @@ export async function loadRepeaters(): Promise<void> {
       console.warn('Repetidoras: formato inválido (se esperaba un array)');
       return;
     }
-    if (parsed.skipped) console.warn(`Repetidoras: ${parsed.skipped} ítem(s) inválido(s) descartado(s)`);
+    if (parsed.skipped) console.warn(`Repetidoras: ${parsed.skipped} ítem(s) inválido(s) (fuera de Colombia o mal formados) descartado(s)`);
+    sinPos = parsed.unplaced;
+    drawDock();
     repeatersLayer.clearLayers();
     L.geoJSON(parsed.fc as unknown as GeoJSON.FeatureCollection, {
       pointToLayer: (f, latlng) => {
