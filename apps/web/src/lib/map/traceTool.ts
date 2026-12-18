@@ -72,6 +72,12 @@ function drawRoute(layer: L.LayerGroup, saltos: string[], n: NivelTramo, opacity
   }
 }
 
+// Secuencia única (chips, números del mapa y ruta): lo elegido más los intermedios que sugiere red.json.
+function seq(): string[] {
+  const r = red && chain.length >= 2 ? composeChain(red, chain) : null;
+  return r?.ok ? r.saltos : chain;
+}
+
 function renderMap(): void {
   baseLayer.clearLayers();
   routeLayer.clearLayers();
@@ -80,25 +86,26 @@ function renderMap(): void {
   const cand = new Map(last() ? rankOptions(red, last(), showC).map((o) => [o.dest, o.ruta.nivel] as const) : []);
   const res = chain.length >= 2 ? composeChain(red, chain) : null;
   if (res?.ok) res.tramos.forEach((t) => drawRoute(routeLayer, t.saltos, t.nivel));
+  const order = seq();
   const onRoute = new Set(res?.ok ? res.saltos : []);
 
   // Sin posición (null / 0,0): no caben en el mapa → flotan en el dock de pantalla, elegibles con clic.
   setDock('trace', [...red.reps.values()].filter((r) => !pos(r)).map((r) => {
-    const idx = chain.indexOf(r.id);
+    const num = order.indexOf(r.id) + 1;
     const lvl = cand.get(r.id);
     return dockItem(r.id, `${r.nombre} (${r.id}) — sin posición`, () => pick(r.id),
-      `${idx >= 0 ? 'chain' : onRoute.has(r.id) ? 'route' : ''}${lvl ? ' cand' : ''}`.trim(), lvl ? COLOR[lvl] : undefined, idx >= 0 ? idx + 1 : undefined);
+      `${chain.includes(r.id) ? 'chain' : onRoute.has(r.id) ? 'route' : ''}${lvl ? ' cand' : ''}`.trim(), lvl ? COLOR[lvl] : undefined, num || undefined);
   }));
 
   for (const r of red.reps.values()) {
     const p = pos(r);
     if (!p) continue;
-    const idx = chain.indexOf(r.id);
+    const inChain = chain.includes(r.id);
     const lvl = cand.get(r.id);
     L.marker(p, {
       pane: 'trace', bubblingMouseEvents: false, riseOnHover: true,
-      zIndexOffset: idx >= 0 ? 1000 : lvl ? 500 : onRoute.has(r.id) ? 200 : 0,
-      icon: antennaIcon(r.id, idx, onRoute.has(r.id), lvl),
+      zIndexOffset: inChain ? 1000 : lvl ? 500 : onRoute.has(r.id) ? 200 : 0,
+      icon: antennaIcon(r.id, inChain, order.indexOf(r.id) + 1, onRoute.has(r.id), lvl),
     }).bindTooltip(() => tip(`${r.nombre} (${r.id})${distTxt(r)}`), { direction: 'top', offset: [0, -30] })
       .on('click', () => pick(r.id)).addTo(baseLayer);
   }
@@ -106,12 +113,12 @@ function renderMap(): void {
 
 // Antena pequeña con su hash SIEMPRE visible (es lo que se pega en el trace). Área de toque de 44 px.
 // ANTENA es una constante; el id va con textContent (los datos vienen de terceros).
-function antennaIcon(id: string, idx: number, onRoute: boolean, lvl: NivelTramo | undefined): L.DivIcon {
-  const d = el('div', `tr-rp${idx >= 0 ? ' chain' : onRoute ? ' route' : ''}${lvl ? ' cand' : ''}`);
+function antennaIcon(id: string, inChain: boolean, num: number, onRoute: boolean, lvl: NivelTramo | undefined): L.DivIcon {
+  const d = el('div', `tr-rp${inChain ? ' chain' : onRoute ? ' route' : ''}${lvl ? ' cand' : ''}`);
   if (lvl) d.style.setProperty('--lvl', COLOR[lvl]);
   d.innerHTML = ANTENA;
   d.append(el('span', 'tr-id', id));
-  if (idx >= 0) d.append(el('span', 'tr-num', String(idx + 1)));
+  if (num > 0) d.append(el('span', 'tr-num', String(num)));
   return L.divIcon({ html: d, className: 'tr-icon', iconSize: [44, 52], iconAnchor: [22, 33] });
 }
 
@@ -142,11 +149,13 @@ function renderMeta(): void {
 function renderChain(): void {
   const c = $('trace-chain');
   c.replaceChildren();
-  chain.forEach((id, i) => {
-    const chip = el('span', 'trace-chip');
+  seq().forEach((id, i) => {
+    const via = !chain.includes(id);
+    const chip = el('span', via ? 'trace-chip via' : 'trace-chip');
     const known = red?.reps.has(id);
     chip.append(el('b', undefined, String(i + 1)), known ? ` ${nombre(id)} ` : ' ', el('code', undefined, id));
-    if (!known) chip.append(el('em', undefined, ' fuera de red.json'));
+    if (via) chip.append(el('em', undefined, ' vía red.json'));
+    else if (!known) chip.append(el('em', undefined, ' fuera de red.json'));
     else if (!pos(red?.reps.get(id))) chip.append(el('em', undefined, ' sin posición'));
     c.append(chip);
   });
@@ -199,19 +208,6 @@ function renderResult(): void {
   const sin = res.saltos.filter((x) => !pos(red!.reps.get(x))).length;
   const snr = res.snrMin === null ? 'sin SNR medido' : `SNR mín ${res.snrMin.toFixed(2).replace('.', ',')} dB`;
   box.append(el('div', 'trace-opt-meta', `${saltosTxt(res.saltos.length - 1)} · ${snr}${sin ? ` · ${sin} sin posición (no dibujados)` : ''}${res.anillo ? ' · anillo' : ''}`));
-  // La cadena de arriba ya lista las repetidoras elegidas: la ruta completa solo se muestra si pasa
-  // por saltos intermedios que el usuario no eligió (si no, sería repetir la misma lista).
-  if (res.saltos.join(',') !== chain.join(',')) {
-    box.append(el('div', 'trace-sub', 'Ruta completa'));
-    const path = el('ol', 'trace-path');
-    res.saltos.forEach((x) => {
-      const li = el('li');
-      li.append(nombre(x), ' ', el('code', undefined, x));
-      if (!chain.includes(x)) li.append(el('em', undefined, ' · intermedio'));
-      path.append(li);
-    });
-    box.append(path);
-  }
   // red.json solo sugiere: los tramos sin comprobar se avisan, nunca se bloquean.
   const dudosos = res.tramos.filter((t) => t.nivel === 'C' || t.nivel === 'S');
   if (dudosos.length) {
